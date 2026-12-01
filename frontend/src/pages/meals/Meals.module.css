@@ -332,6 +332,147 @@
   font-weight: 700;
 }
 
+.additionalPhotoSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.additionalPhotoRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.additionalPhotoList {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 8px;
+}
+
+.additionalPhoto {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.additionalPhoto img {
+  width: 100%;
+  height: 100%;
+  border: var(--line);
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.removeAdditionalPhoto {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.additionalPhotoControls {
+  display: flex;
+  flex: 0 0 60px;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  text-align: center;
+}
+
+.additionalPhotoButton {
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  background: var(--meal);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.additionalPhotoHint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.perPhotoScans {
+  padding: 8px 0;
+  border-top: var(--dash);
+  border-bottom: var(--dash);
+}
+
+.perPhotoScans summary {
+  cursor: pointer;
+}
+
+.perPhotoScanList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perPhotoScan {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px;
+  border: var(--line);
+  border-radius: 12px;
+  background: rgb(255 251 240 / 0.7);
+}
+
+.perPhotoScan > img {
+  width: 48px;
+  height: 48px;
+  border: var(--line);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.perPhotoContent {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.perPhotoNutrients {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.perPhotoNutrients > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.perPhotoNutrients dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ファイル選択の入力欄は隠して、写真の枠全体を押せるようにする */
 .fileInput {
   position: absolute;

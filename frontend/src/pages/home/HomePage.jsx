@@ -63,6 +63,7 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
     runningTaskId: null,
     startedAt: null,
     elapsedByTask: {},
+    pendingSegments: [],
     active: false,
   })
 
@@ -152,7 +153,14 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
   const exerciseRunning = exerciseTimer.runningTaskId !== null
   const exerciseActive = exerciseTimer.active
 
-  const mealLocked = Boolean(sleepTimer)
+  const mealLockReason = workTimer
+    ? 'ワーク中'
+    : exerciseActive
+      ? '運動中'
+      : sleepTimer
+        ? '睡眠中'
+        : null
+  const mealLocked = Boolean(mealLockReason)
 
   const workStartLocked =
     !workTimer && Boolean(sleepTimer || exerciseActive)
@@ -226,42 +234,43 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
 
     setExerciseTimer((current) => {
       const elapsedByTask = { ...current.elapsedByTask }
-
-      const taskTitlesById = {
-        ...(current.taskTitlesById || {}),
-        [taskId]: taskTitle,
-      }
+      const pendingSegments = [...(current.pendingSegments || [])]
+      const now = Date.now()
 
       if (current.runningTaskId !== null) {
-        const elapsed = Math.floor(
-          (Date.now() - current.startedAt) / 1000
+        const elapsed = Math.max(
+          0,
+          Math.floor((now - current.startedAt) / 1000)
         )
 
-        elapsedByTask[current.runningTaskId] =
-          (elapsedByTask[current.runningTaskId] || 0) + elapsed
+        pendingSegments.push({
+          taskId: current.runningTaskId,
+          taskTitle: current.taskTitle || '運動',
+          seconds: elapsed,
+        })
+        elapsedByTask[current.runningTaskId] = elapsed
       }
 
-      // ...current で保存済みの秒数（savedSecondsByTask）を残す。
-      // 消すと終了のたびに同じ時間を二重に記録してしまう
       if (current.runningTaskId === taskId) {
         return {
           ...current,
           runningTaskId: null,
           startedAt: null,
           elapsedByTask,
-          taskTitlesById,
+          pendingSegments,
           active: true,
         }
       }
 
+      elapsedByTask[taskId] = 0
       return {
         ...current,
         taskId,
         taskTitle,
         runningTaskId: taskId,
-        startedAt: Date.now(),
+        startedAt: now,
         elapsedByTask,
-        taskTitlesById,
+        pendingSegments,
         active: true,
       }
     })
@@ -273,51 +282,29 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
 
   async function finishExerciseTimer() {
     const taskId = exerciseTimer.taskId
-    const elapsedByTask = { ...exerciseTimer.elapsedByTask }
+    const segments = [...(exerciseTimer.pendingSegments || [])]
 
     if (exerciseTimer.runningTaskId !== null) {
-      elapsedByTask[exerciseTimer.runningTaskId] =
-        (elapsedByTask[exerciseTimer.runningTaskId] || 0) +
-        Math.max(
+      segments.push({
+        taskId: exerciseTimer.runningTaskId,
+        taskTitle: exerciseTimer.taskTitle || '運動',
+        seconds: Math.max(
           0,
           Math.floor((Date.now() - exerciseTimer.startedAt) / 1000)
-        )
+        ),
+      })
     }
 
-    const savedSecondsByTask = {
-      ...(exerciseTimer.savedSecondsByTask || {}),
-    }
-
-    const taskTitlesById = exerciseTimer.taskTitlesById || {}
-
-    const pendingRecords = Object.entries(elapsedByTask).flatMap(
-      ([id, seconds]) => {
-        const totalMinutes = Math.floor(seconds / 60)
-
-        const alreadySavedMinutes = Math.floor(
-          (savedSecondsByTask[id] || 0) / 60
-        )
-
-        const minutes = Math.max(
-          0,
-          totalMinutes - alreadySavedMinutes
-        )
-
-        return minutes > 0
-          ? [
-              {
-                taskId: id,
-                seconds,
-                duration_minutes: minutes,
-                memo:
-                  taskTitlesById[id] ||
-                  (id === String(taskId) ? exerciseTimer.taskTitle : '') ||
-                  '運動',
-              },
-            ]
-          : []
-      }
-    )
+    const pendingRecords = segments.flatMap(({ taskId: segmentTaskId, taskTitle: title, seconds }) => {
+      const minutes = Math.floor(seconds / 60)
+      return minutes > 0
+        ? [{
+            taskId: segmentTaskId,
+            duration_minutes: minutes,
+            memo: title || '運動',
+          }]
+        : []
+    })
 
     setBusy(true)
     setErrors([])
@@ -340,9 +327,10 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
         // 1分以上記録したタスクは今日の達成にする。
         // 記録は保存済みなので、削除済みのタスクなどで
         // チェックに失敗しても記録は取り消さない
+        const completedTaskIds = [...new Set(pendingRecords.map(({ taskId }) => taskId))]
         await Promise.allSettled(
-          pendingRecords.map((record) =>
-            api(`/exercise_tasks/${record.taskId}/completion`, {
+          completedTaskIds.map((completedTaskId) =>
+            api(`/exercise_tasks/${completedTaskId}/completion`, {
               method: 'POST',
             })
           )
@@ -351,35 +339,29 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
         await load().catch(() => {})
       }
 
-      const nextSavedSeconds = { ...savedSecondsByTask }
-
-      pendingRecords.forEach((record) => {
-        nextSavedSeconds[record.taskId] = record.seconds
-      })
-
-      setExerciseTimer((current) => ({
-        ...current,
+      setExerciseTimer({
+        taskId: null,
+        taskTitle: '',
         runningTaskId: null,
         startedAt: null,
         active: false,
-        elapsedByTask,
-        savedSecondsByTask: nextSavedSeconds,
-      }))
+        elapsedByTask: {},
+        pendingSegments: [],
+      })
 
       setExerciseOpen(false)
 
-      const currentSeconds =
-        taskId === null ? 0 : elapsedByTask[taskId] || 0
-
       if (pendingRecords.length === 0) {
-        // 記録は1分単位。
-        // 1分未満の分は保存せず、次に同じ運動をしたときの時間に足す
+        // 記録は1分単位。1分未満の区間は保存しない
         setNotice(
           '1分未満の運動は記録されません（記録は1分単位です）'
         )
       } else {
+        const recordedMinutes = pendingRecords
+          .filter((record) => taskId === null || String(record.taskId) === String(taskId))
+          .reduce((total, record) => total + record.duration_minutes, 0)
         setNotice(
-          `おつかれさま！ ${exerciseTimer.taskTitle || '運動'} ${formatMinutes(Math.floor(currentSeconds / 60))}`
+          `おつかれさま！ ${exerciseTimer.taskTitle || '運動'} ${formatMinutes(recordedMinutes)}`
         )
       }
     } catch (error) {
@@ -404,6 +386,7 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
       runningTaskId: null,
       startedAt: null,
       elapsedByTask: {},
+      pendingSegments: [],
       active: false,
     })
 
@@ -671,14 +654,14 @@ export default function HomePage({ wallImage, floorImage, placedFurniture }) {
               tabIndex={mealLocked ? -1 : undefined}
               title={
                 mealLocked
-                  ? '睡眠中は食事を記録できません'
+                  ? `${mealLockReason}は食事を記録できません`
                   : undefined
               }
               onClick={(event) => {
                 if (!mealLocked) return
 
                 event.preventDefault()
-                setNotice('睡眠中は食事を記録できません')
+                setNotice(`${mealLockReason}は食事を記録できません`)
               }}
             >
               <MealIcon className={styles.buttonIcon} />

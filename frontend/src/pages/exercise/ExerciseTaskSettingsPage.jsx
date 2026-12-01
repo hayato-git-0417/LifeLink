@@ -8,7 +8,7 @@ import { CloseIcon, ExerciseIcon, PlusIcon } from '../../components/icons.jsx'
 import form from '../../styles/form.module.css'
 import goalStyles from '../../goal/GoalForm.module.css'
 
-const MAX_TASKS = 10
+const MAX_TASKS = 5
 
 export default function ExerciseTaskSettingsPage() {
   const navigate = useNavigate()

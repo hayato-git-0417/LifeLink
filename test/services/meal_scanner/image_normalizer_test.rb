@@ -29,6 +29,18 @@ class MealImageNormalizerTest < ActiveSupport::TestCase
     end
   end
 
+  test "複数画像を個別に正規化して同時に渡す" do
+    photos = Array.new(2) { StringIO.new(image(400, 300).write_to_buffer(".jpg", strip: true)) }
+
+    MealScanner::ImageNormalizer.with_uploads(photos) do |uploads|
+      assert_equal 2, uploads.length
+      uploads.each do |upload|
+        upload.rewind
+        assert Vips::Image.new_from_buffer(upload.read, "").width <= 400
+      end
+    end
+  end
+
   test "透明PNGは白背景のJPEGに変換する" do
     normalize(image(400, 300, bands: 4).write_to_buffer(".png")) do |converted, bytes|
       assert bytes.start_with?("\xFF\xD8".b)

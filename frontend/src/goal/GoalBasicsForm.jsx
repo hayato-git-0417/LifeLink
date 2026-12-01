@@ -6,7 +6,7 @@ import { CloseIcon, ExerciseIcon, PlusIcon, SleepIcon, WorkIcon } from '../compo
 import styles from '../styles/form.module.css'
 import goal from './GoalForm.module.css'
 
-const MAX_TASKS = 10
+const MAX_TASKS = 5
 const SLEEP_TYPES = [
   { key: 'time_range', label: '時間帯' },
   { key: 'duration', label: '時間' },

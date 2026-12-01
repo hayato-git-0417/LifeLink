@@ -1,9 +1,11 @@
 class Meal < ApplicationRecord
   NUTRIENT_COLUMNS = %i[calories protein_g fat_g carbs_g].freeze
   PHOTO_MAX_MB = 10
+  MAX_PHOTOS = 5
 
   belongs_to :user
   has_one_attached :photo
+  has_many_attached :additional_photos
   has_many :meal_food_items, dependent: :destroy
 
   enum :meal_type, { breakfast: 0, lunch: 1, dinner: 2, snack: 3 }, validate: true
@@ -16,6 +18,8 @@ class Meal < ApplicationRecord
   validates :content, length: { maximum: 255 }
   validates(*NUTRIENT_COLUMNS, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true)
   validate :photo_is_image
+  validate :additional_photos_are_images
+  validate :photo_count_within_limit
   validate :main_meal_once_per_day
 
   scope :on, ->(date) { where(recorded_on: date) }
@@ -45,5 +49,17 @@ class Meal < ApplicationRecord
 
     errors.add(:photo, :photo_content_type) unless photo.blob.content_type.to_s.start_with?("image/")
     errors.add(:photo, :photo_too_large, count: PHOTO_MAX_MB) if photo.blob.byte_size > PHOTO_MAX_MB.megabytes
+  end
+
+  def additional_photos_are_images
+    additional_photos.blobs.each do |blob|
+      errors.add(:photo, :photo_content_type) unless blob.content_type.to_s.start_with?("image/")
+      errors.add(:photo, :photo_too_large, count: PHOTO_MAX_MB) if blob.byte_size > PHOTO_MAX_MB.megabytes
+    end
+  end
+
+  def photo_count_within_limit
+    count = additional_photos.blobs.size + (photo.attached? ? 1 : 0)
+    errors.add(:base, "写真は#{MAX_PHOTOS}枚まで登録できます") if count > MAX_PHOTOS
   end
 end

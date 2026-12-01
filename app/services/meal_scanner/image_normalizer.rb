@@ -73,6 +73,21 @@ class MealScanner::ImageNormalizer
           "画像を変換できませんでした。対応する画像形式か確認してください。"
   end
 
+  def self.with_uploads(photos, &block)
+    uploads = Array(photos)
+    raise ArgumentError, "写真を選択してください" if uploads.empty?
+
+    with_uploads_at(uploads, 0, [], &block)
+  end
+
+  def self.with_uploads_at(photos, index, normalized, &block)
+    return yield(normalized) if index == photos.length
+
+    with_upload(photos[index]) do |upload|
+      with_uploads_at(photos, index + 1, normalized + [upload], &block)
+    end
+  end
+
   def self.reusable_jpeg?(bytes, image)
     fields = image.get_fields
     upright = !fields.include?("orientation") || image.get("orientation").to_i == 1
@@ -104,5 +119,5 @@ class MealScanner::ImageNormalizer
     raise ArgumentError, "画像を2MB未満に圧縮できませんでした"
   end
 
-  private_class_method :compress, :reusable_jpeg?
+  private_class_method :compress, :reusable_jpeg?, :with_uploads_at
 end

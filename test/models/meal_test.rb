@@ -27,4 +27,19 @@ class MealTest < ActiveSupport::TestCase
     meal.photo.attach(io: StringIO.new("dummy"), filename: "meal.jpg", content_type: "image/jpeg")
     assert meal.photo.attached?
   end
+
+  test "食事の写真は合計5枚まで" do
+    meal = @user.meals.build(meal_type: :snack, eaten_at: Time.current)
+    meal.photo.attach(io: StringIO.new("dummy"), filename: "meal.jpg", content_type: "image/jpeg")
+    5.times do |index|
+      meal.additional_photos.attach(
+        io: StringIO.new("dummy"),
+        filename: "meal-extra-#{index}.jpg",
+        content_type: "image/jpeg"
+      )
+    end
+
+    assert_not meal.valid?
+    assert_includes meal.errors[:base], "写真は5枚まで登録できます"
+  end
 end
