@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>練習問題 | LifeLink コード理解資料</title>
+<link rel="stylesheet" href="assets/style.css">
+
+</head>
+<body class="page-quiz">
+<aside class="sidebar">
+  <a class="brand" href="index.html"><span class="brand-mark">LL</span><span>LifeLink<br><small>コード理解資料</small></span></a>
+  <nav class="nav"><a href="index.html" class=""><span class="nav-no">0</span>はじめに</a>
+<a href="overview.html" class=""><span class="nav-no">1</span>全体像とフォルダ地図</a>
+<a href="syntax.html" class=""><span class="nav-no">2</span>文法ブリッジ</a>
+<a href="flow.html" class=""><span class="nav-no">3</span>データの流れ（アニメーション）</a>
+<a href="meal-scan.html" class=""><span class="nav-no">4</span>食事AIスキャンのしくみ</a>
+<a href="reading.html" class=""><span class="nav-no">5</span>注釈つきコード精読</a>
+<a href="files.html" class=""><span class="nav-no">6</span>ファイル辞典・API対応表</a>
+<a href="db.html" class=""><span class="nav-no">7</span>DBとゲームの定数</a>
+<a href="debug.html" class=""><span class="nav-no">8</span>エラーの追い方</a>
+<a href="quiz.html" class="active"><span class="nav-no">9</span>練習問題</a>
+<a href="glossary.html" class=""><span class="nav-no">10</span>用語集</a></nav>
+  <div class="sidebar-foot">対象コミット<br><code>af91c32 2026-11-30</code></div>
+</aside>
+<main class="main">
+
+<div class="doc">
+  <p class="eyebrow">9. 練習問題</p>
+  <h1>理解できたか確かめる</h1>
+  <p class="lead">「答えを見る」を開く前に、自分の言葉で答えてみてください。答えられなかった問題は、答えの下のリンク先に戻って読み直しましょう。<span class="tag" style="background: var(--k-ext)">A</span> エラーの場所 <span class="tag" style="background: var(--k-view)">B</span> データの流れ <span class="tag" style="background: var(--k-model)">C</span> 文法 <span class="tag" style="background: var(--k-service)">D</span> コードを読む、の4つの目標に対応しています。</p>
+  <nav class="toc" data-auto></nav>
+
+  <h2 id="basic">基本</h2>
+  <div class="quiz">
+    <div class="q">
+      <p class="level">Q1 ・ B データの流れ</p>
+      <h3>ホームで「起きた」を押しました。動く順番に並べてください。</h3>
+      <p>(ア) <code>TimerRecorder#finish</code>　(イ) <code>api()</code>　(ウ) <code>CharacterStateResolver</code>　(エ) <code>authenticate_user!</code>　(オ) <code>load()</code>（GET /home）　(カ) <code>DailyFinalizer</code></p>
+      <details><summary>答えを見る</summary>
+        <p><b>イ → エ → カ → ア → ウ → オ</b></p>
+        <p class="small">api() が POST /sleep_records/finish を送る → BaseController の before_action で認証（エ）→ game_api の prepare_game_state で前日までの確定（カ）→ アクション本体から TimerRecorder#finish（ア）→ after_action でキャラの状態判定（ウ）→ 返事を受け取ったフロントが load() でホームを読み直す（オ）。→ <a href="reading.html#act">5章 6</a>・<a href="flow.html#sleep_finish-2">3章「起きた」</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q2 ・ A エラーの場所</p>
+      <h3>画面に「データが見つかりません」と出ました。ステータスコードは何番で、どこで作られた文ですか？</h3>
+      <details><summary>答えを見る</summary>
+        <p><b>404</b>。コントローラの <code>find(...)</code> で見つからず <code>ActiveRecord::RecordNotFound</code> が起き、<code>application_controller.rb</code> の <code>rescue_from</code> が ja.yml の <code>api.errors.not_found</code> の文で返しています。</p>
+        <p class="small">他人のデータの id を指定したときも <code>current_user.〜.find</code> で見つからないので 404 になります（正しい動き）。→ <a href="syntax.html#r-exception">2章 R6</a>・<a href="debug.html#status">8章</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q3 ・ A エラーの場所</p>
+      <h3>画面に「エラーが発生しました（500）」と出ました。最初に見るべき場所はどこですか？</h3>
+      <details><summary>答えを見る</summary>
+        <p><b>Rails のターミナル（または <code>log/development.log</code>）</b>。500 はサーバーのプログラムが想定外の例外で落ちたことを表し、画面の文は <code>api/client.js</code> が作ったものなので、手がかりになりません。ターミナルの例外名と、スタックトレースのいちばん上の <code>app/</code> の行を見ます。</p>
+        <p class="small">→ <a href="debug.html#trace">8章 スタックトレース</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q4 ・ C 文法</p>
+      <h3>次のコードの <code>||=</code> は何をしていますか？</h3>
+      <figure class="code"><figcaption><span class="code-file">app/services/score_calculator.rb:121-123</span><a class="vscode" href="vscode://file/@REPO@/app/services/score_calculator.rb:121" title="VS Code でこの行を開く">VS Codeで開く</a></figcaption><pre><code data-lang="ruby" data-start="121" data-hl="">  def sleep_minutes
+    @sleep_minutes ||= @user.sleep_records.finished.where(recorded_on: @date).sum(:duration_minutes)
+  end</code></pre></figure>
+      <details><summary>答えを見る</summary>
+        <p><code>@sleep_minutes</code> がまだ nil のときだけ右辺（SQL で合計）を計算して入れ、2回目以降は入っている値をそのまま返します（<b>メモ化</b>）。同じクラスの中で何度呼ばれても、SQL は1回で済みます。</p>
+        <p class="small">→ <a href="syntax.html#r-nil">2章 R5</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q5 ・ C 文法</p>
+      <h3>食事の保存 API に、悪い人が <code>meal[user_id]=2</code> を付けて送ってきました。他人の食事として保存されますか？</h3>
+      <details><summary>答えを見る</summary>
+        <p><b>保存されません</b>。<code>meal_params</code> の <code>permit(...)</code> に <code>user_id</code> がないので無視されます（Strong Parameters）。さらに食事は <code>current_user.meals.build</code> で作るので、必ずログイン中のユーザーのものになります。</p>
+        <p class="small">→ <a href="syntax.html#rails-params">2章 RL3</a>・<a href="syntax.html#rails-assoc">RL4</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q6 ・ C 文法（React）</p>
+      <h3>次のように書いても画面のエラー表示が変わりません。なぜですか？</h3>
+<pre class="cmd"><code>const [errors, setErrors] = useState([])
+...
+errors = ['入力してください']   // ← これでは表示されない</code></pre>
+      <details><summary>答えを見る</summary>
+        <p>React は <b>更新関数（<code>setErrors</code>）が呼ばれたときだけ画面を描き直す</b>からです。<code>setErrors(['入力してください'])</code> と書きます（そもそも <code>const</code> なので代入はエラーになります）。</p>
+        <p class="small">→ <a href="syntax.html#x-state">2章 X2</a></p>
+      </details>
+    </div>
+  </div>
+
+  <h2 id="game">ゲームの計算</h2>
+  <div class="quiz">
+    <div class="q">
+      <p class="level">Q7 ・ D コードを読む</p>
+      <h3>ワークの目標が 120 分の人が、ある日 240 分ワークしました。その日のワークスコアは？ 総合達成度への寄与は？</h3>
+      <figure class="code"><figcaption><span class="code-file">app/services/score_calculator.rb:104-106</span><a class="vscode" href="vscode://file/@REPO@/app/services/score_calculator.rb:104" title="VS Code でこの行を開く">VS Codeで開く</a></figcaption><pre><code data-lang="ruby" data-start="104" data-hl="">  def work_score
+    ratio(work_minutes, @goal&amp;.work_goal_minutes, cap: false)
+  end</code></pre></figure>
+      <details><summary>答えを見る</summary>
+        <p><b>ワークスコア 200.0</b>（<code>cap: false</code> なので上限なしで保存）。総合達成度では 100 で頭打ちにしてから重み 0.20 を掛けるので、<b>寄与は 20</b>（ポイント計算も 100 として +100）。</p>
+        <p class="small">→ <a href="reading.html#score">5章 3</a>・<a href="db.html#formulas">7章</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q8 ・ D コードを読む</p>
+      <h3>睡眠スコアが 30 の日がありました。その日の睡眠ポイントの増減は？ 前の睡眠ポイントが 20 だったら、確定後は？</h3>
+      <details><summary>答えを見る</summary>
+        <p>増減 ＝ round((30 − 50) × 2) ＝ <b>−40</b>。20 − 40 ＝ −20 ですが、下限 0 で止まるので確定後は <b>0</b>。<code>daily_achievements.sleep_change</code> には実際に動いた <b>−20</b> が入ります。</p>
+        <p class="small">→ <code>daily_finalizer.rb</code> の「上下限で止まったときは、実際に動いた分を増減として残す」・<a href="db.html#formulas">7章</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q9 ・ B データの流れ</p>
+      <h3>12月1日 23:00 に寝て、12月2日 7:00 に起きました。この睡眠はどの日のスコアに入りますか？</h3>
+      <details><summary>答えを見る</summary>
+        <p><b>12月2日</b>（起床した日）。<code>recorded_on</code> に起床日が入り、ScoreCalculator は <code>where(recorded_on: @date)</code> で合計します。</p>
+        <p class="small">→ <a href="db.html#formulas">7章 5. 日付と時刻のルール</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q10 ・ D コードを読む</p>
+      <h3>昼食の時刻を 12:00 に設定している人が、今日まだ何も食べていません。12:40 と 13:30 のキャラの状態は？（睡眠・ワークは計測していない）</h3>
+      <details><summary>答えを見る</summary>
+        <p>12:40 は <b>ふつう</b>（猶予 60 分の間）。13:30 は <b>おなかすいた（hungry）</b>。<code>hungry_meal_type</code> が「12:00 ＋ 60 分 ≦ 今」かつ「今日の昼食の記録がない」かつ「12:00 以降に何も食べていない」で "lunch" を返します。</p>
+        <p class="small">→ <a href="reading.html#resolver">5章 4</a>・猶予は <code>config/game.yml</code> の <code>hungry_grace_minutes</code></p>
+      </details>
+    </div>
+  </div>
+
+  <h2 id="meal">食事AIスキャン</h2>
+  <div class="quiz">
+    <div class="q">
+      <p class="level">Q11 ・ B データの流れ</p>
+      <h3>写真を選んで解析が終わったところでブラウザを閉じました。食事は記録されていますか？</h3>
+      <details><summary>答えを見る</summary>
+        <p><b>記録されていません</b>。<code>POST /meals/scan</code> は結果を返すだけで DB に保存しません。保存は「記録する」ボタンの <code>POST /meals</code> です。</p>
+        <p class="small">→ <a href="meal-scan.html#big">4章</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q12 ・ D コードを読む</p>
+      <h3>AI が category ＝ real_common_food、authenticity ＝ uncertain、confidence ＝ 65 と答えました。画面はどうなりますか？</h3>
+      <details><summary>答えを見る</summary>
+        <p><b>解析成功＋注意書き「食品サンプルの可能性があります。」</b>。拒否の条件（real_common_food 以外・likely_imitation・40 未満）に当たらず、40 以上 90 未満なので <code>warning</code> が付きます。</p>
+        <p class="small">→ <a href="meal-scan.html#judge">4章 判定</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q13 ・ D コードを読む</p>
+      <h3>このアプリは、なぜ AI に「食事全体のカロリー」を答えさせず、品目ごとの重さを答えさせているのですか？</h3>
+      <details><summary>答えを見る</summary>
+        <p>AI に合計を答えさせると数字がぶれやすいため、AI には「何が・何 g」だけを推定させ、<b>計算（100g あたりの値 × 重さ）はサーバーで行う</b>ためです。白米など成分表の候補と一致した品目は、AI の推測ではなく<b>食品成分表の正確な値</b>を使えます。さらに P×4＋F×9＋C×4 とカロリーの矛盾もチェックできます。</p>
+        <p class="small">→ <a href="meal-scan.html#nutrition">4章 栄養値の計算</a></p>
+      </details>
+    </div>
+
+    <div class="q">
+      <p class="level">Q14 ・ A エラーの場所</p>
+      <h3>写真解析で「写真の解析に失敗しました。もう一度お試しください」が何度やっても出ます。何を確認しますか？</h3>
+      <details><summary>答えを見る</summary>
+        <p>Rails のターミナルの <code>[MealScanner] RuntimeError: ...</code> の行を見ます。この文は「どれにも当てはまらないエラー」用なので、<b><code>OPENAI_API_KEY</code> が設定されていない</b>、タイムアウト（90 秒）、ネットワークの問題などが考えられます。</p>
+        <p class="small">→ <a href="meal-scan.html#errors">4章 エラー対応表</a></p>
+      </details>
+    </div>
+  </div>
+
+  <h2 id="hands-on">手を動かす課題（壊さない練習）</h2>
+  <div class="quiz">
+    <div class="q">
+      <p class="level">課題1 ・ B</p>
+      <h3>ホームを開いたときの API の返事を見る</h3>
+      <p>アプリでホームを開き、F12 →「ネットワーク」→ <code>home</code> を選んで「レスポンス」を見てください。<code>character</code> の <code>state</code>、今日のスコアがどこに入っているか探しましょう。そのあと <code>homes_controller.rb</code> を開き、JSON のどのキーをどのコードが作っているか対応させてください。</p>
+    </div>
+    <div class="q">
+      <p class="level">課題2 ・ D</p>
+      <h3>rails console で今日のスコアを計算する</h3>
+      <p><code>bundle exec rails console</code> を開き、<a href="db.html#look">7章</a> の手順で自分のユーザーを取り出して、<code>ScoreCalculator.call(user: user, date: Date.current)</code> を実行します。ホームの表示と同じ数字になるか確かめましょう（この計算は保存しないので安全です）。</p>
+    </div>
+    <div class="q">
+      <p class="level">課題3 ・ A</p>
+      <h3>debugger で起床の処理を止めてみる</h3>
+      <p>作業用ブランチで、<code>app/services/timer_recorder.rb</code> の <code>def finish</code> の次の行に <code>debugger</code> と書き、Rails を起動し直して就寝 → 1分後に起床を押します。Rails のターミナルが止まったら <code>record</code> と打って中身を見て、<code>next</code> で1行ずつ進めてみましょう。<b>終わったら <code>debugger</code> の行を消してください。</b></p>
+    </div>
+  </div>
+</div>
+
+</main>
+<script src="assets/common.js"></script>
+
+</body>
+</html>

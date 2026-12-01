@@ -1,0 +1,122 @@
+<!-- title: 注釈つきコード精読 -->
+<div class="doc">
+  <p class="eyebrow">5. 注釈つきコード精読</p>
+  <h1>大事なコードを1行ずつ読む</h1>
+  <p class="lead">このアプリでいちばん使われる・いちばん大事なコードを選んで、右側に1行ずつ説明を付けました。ここを読めると、ほかのファイルも同じ考え方で読めるようになります。</p>
+  <nav class="toc" data-auto></nav>
+
+  <h2 id="method">知らないコードを読むときの5つの手順</h2>
+  <ol class="steps">
+    <li><b>どの層か決める</b> — ファイルの場所で決まる。<code>pages/</code> は画面、<code>controllers/</code> は受付、<code>services/</code> は計算・処理、<code>models/</code> はテーブル。迷ったら <a href="files.html">6. ファイル辞典</a> で検索。</li>
+    <li><b>ファイル先頭のコメントを読む</b> — このアプリはほぼ全ファイルの先頭に「何のためのファイルか」が書いてある（ただし古いこともある）。</li>
+    <li><b>入口と出口を探す</b> — Ruby なら <code>def self.call</code> / アクション名、出口は <code>render</code> や <code>Result.new</code>。React なら <code>export default function</code> と <code>return (</code>。</li>
+    <li><b>呼んでいるもの・呼ばれているところを調べる</b> — 名前を VS Code の全体検索（Ctrl+Shift+F）で探す。定義へ飛ぶのは F12（JavaScript）。</li>
+    <li><b>テストを読む</b> — <code>test/</code> のテスト名（日本語）が「このコードがすべきこと」の一覧になっている。</li>
+  </ol>
+
+  <h2 id="client">1. api()：フロントとサーバーをつなぐ唯一の通り道</h2>
+  <p><code>frontend/src/api/client.js</code>。画面がサーバーと通信するときは、すべてこの関数を通ります。<b>ログインのトークンを付ける・JSON に変換する・エラーをそろえる</b>の3つをまとめて引き受けています。</p>
+  <div class="annot" data-src="frontend/src/api/client.js" data-at="export async function api(path" data-n="44">
+    <p data-line="export async function api(path">引数は「パス」と「オプション」。<code>{ method = 'GET', body, params } = {}</code> は分割代入＋既定値。<code>api('/me')</code> だけなら GET になる。</p>
+    <p data-line="const headers = { Accept: 'application/json' }">「JSON で返してね」というヘッダー。</p>
+    <p data-line="const auth = loadAuth()">localStorage（ブラウザの保存領域）から、ログイン時にもらったトークン（access-token・client・uid）を読む。</p>
+    <p data-line="if (auth) Object.assign(headers, auth)">トークンをヘッダーに足す。<b>Rails はこのヘッダーで「誰か」を判定する</b>（Cookie は使っていない）。</p>
+    <p data-line="if (body instanceof FormData) {">写真を送るときは FormData をそのまま送る（Content-Type はブラウザが自動で付ける）。</p>
+    <p data-line="headers['Content-Type'] = 'application/json'">それ以外のデータは JSON 文字列にして送る。Rails はこれを <code>params</code> に変換する。</p>
+    <p data-line="const query = params ? ">GET の検索条件（<code>?date=2026-12-01</code> など）を URL に付ける。</p>
+    <p data-line="response = await fetch(">実際の通信。URL の先頭に <code>/api/v1</code> を付ける。開発中は Vite がこれを <code>localhost:3000</code>（Rails）に転送する。</p>
+    <p data-line="throw new ApiError(0, ['サーバーに接続できません。">fetch 自体が失敗 ＝ <b>サーバーに届かなかった</b>。Rails が起動していないときのエラー（ステータス 0）。</p>
+    <p data-line="storeAuthHeaders(response)">devise_token_auth は<b>リクエストのたびにトークンを入れ替える</b>ので、返事に新しいトークンがあれば保存し直す。</p>
+    <p data-line="data = JSON.parse(text)">返事を JSON として読む。空（204 など）や JSON でないときは null。</p>
+    <p data-line="if (!response.ok) {">200 番台以外はエラーとして扱う。</p>
+    <p data-line="if (response.status === 401 &amp;&amp; auth) {">ログインしていたのに 401 ＝ トークン切れ。保存したトークンを消して、ログイン画面に戻す（<code>unauthorizedHandler</code> は AuthContext が登録）。</p>
+    <p data-line="const messages = Array.isArray(data?.errors)">Rails の <code>{"errors": [...]}</code> を取り出す。なければ「エラーが発生しました（500）」のような文を作る。</p>
+    <p data-line="throw new ApiError(response.status, messages, data?.field_errors)">エラーを投げる。画面側は <code>catch (error)</code> で受け取り、<code>error.messages</code> を表示する。</p>
+    <p data-line="return data">成功したら JSON の中身を返す。画面は <code>const data = await api(...)</code> で受け取る。</p>
+  </div>
+  <div class="callout info"><span class="callout-title">ここから分かること</span><p>画面に出るエラー文は、<b>ほとんどが Rails が返した文そのもの</b>です。だから、エラー文で <a href="debug.html#search">8章の検索</a> をすれば、Rails のどこで出たかが分かります。</p></div>
+
+  <h2 id="base">2. BaseController：すべての API の「前と後」</h2>
+  <p><code>app/controllers/api/v1/base_controller.rb</code>。ログインが必要な API のコントローラは、すべてこのクラスを継承します。ここに書いた <code>before_action</code> は、<b>全部の API で、アクションの前に自動で実行</b>されます。</p>
+  <div class="annot" data-src="app/controllers/api/v1/base_controller.rb" data-at="module Api" data-until="EvolutionDecayProcessor.call(user: current_user) if current_user">
+    <p data-line="class BaseController &lt; ApplicationController">親は <code>ApplicationController</code>（<code>rescue_from</code> で 404 や 422 をまとめて返す設定がある）。</p>
+    <p data-line="before_action :authenticate_user!">① ログインの確認。devise_token_auth が用意したメソッドで、ヘッダーのトークンが正しくなければ <b>ここで 401</b> を返して終わる。正しければ <code>current_user</code> が使えるようになる。</p>
+    <p data-line="before_action :process_evolution_decay">② 記録しなかった日の進化ポイントを減らす（その日の最初のアクセスでまとめて）。</p>
+    <p data-line="class InvalidParam &lt; StandardError; end">このクラス専用の例外。日付の形がおかしいときなどに raise する。</p>
+    <p data-line="rescue_from InvalidParam do |e|">InvalidParam が起きたら、そのメッセージで 422 を返す。</p>
+    <p data-line="def self.game_api">クラスメソッド。子クラスの中で <code>game_api</code> と書くと、その子クラスにだけ下の2つが追加される。</p>
+    <p data-line="before_action :prepare_game_state">③ 止め忘れタイマーの自動終了と、前日までの1日の確定（ポイント計算）。</p>
+    <p data-line="after_action :resolve_character_state">④ アクションの<b>あと</b>に、キャラの状態（寝てる・おなかすいた など）を判定し直す。GET のときとエラーのときはしない。</p>
+    <p data-line="OverdueTimerCloser.call(user: current_user)">16時間を超えた睡眠などを自動で終わらせる。</p>
+    <p data-line="DailyFinalizer.call(user: current_user)">まだ確定していない過去の日のポイントを確定する。</p>
+  </div>
+  <div class="callout info"><span class="callout-title">実行順（game_api のコントローラの場合）</span><p>authenticate_user! → process_evolution_decay → prepare_game_state → （そのコントローラの before_action）→ <b>アクション本体</b> → resolve_character_state。<a href="flow.html#home_open-3">3章の段階3</a>でこの順番が動くのを見られます。</p></div>
+
+  <h2 id="score">3. ScoreCalculator：1日のスコアを計算する</h2>
+  <p><code>app/services/score_calculator.rb</code>。睡眠・食事・運動・ワークの4項目について、目標に対して何％できたかを計算します。ゲームの中心になる計算です。</p>
+  <div class="annot" data-src="app/services/score_calculator.rb" data-at="def call" data-nth="2" data-until="score.round(1)">
+    <p data-line="Result.new(">4つのスコアと「記録した項目数」を Result（Struct）に入れて返す。</p>
+    <p data-line="def sleep_score">睡眠スコア ＝ 睡眠時間の合計 ÷ 目標 × 100（100 で頭打ち）。</p>
+    <p data-line="ratio(sleep_minutes, @goal&amp;.target_sleep_minutes, cap: true)"><code>@goal&amp;.</code> は「目標が nil なら nil」。目標がない人でもエラーにならない。</p>
+    <p data-line="def meal_score">食事スコア ＝ 栄養素（カロリー・P・F・C）ごとに「目標からどれだけ離れているか」を点数にして平均。<b>多すぎても少なすぎても減点</b>。</p>
+    <p data-line="Meal::NUTRIENT_COLUMNS.zip(Goal::NUTRIENT_COLUMNS)"><code>zip</code> は2つの配列を組にする：[[calories, target_calories], [protein_g, target_protein_g], …]。</p>
+    <p data-line="next zero if target.nil? || target &lt;= 0">目標が 0 や未設定の栄養素は 0 点（0 で割らないため）。<code>next</code> はブロックの中の「continue」で、値を返して次へ。</p>
+    <p data-line="[ 100 - (actual - target).abs">例：目標 600kcal で 450kcal 食べた → |450−600| ÷ 600 × 100 ＝ 25 → 100−25 ＝ 75 点。マイナスにはしない（max で 0）。</p>
+    <p data-line="(points.sum / points.size).round(1)">4つの平均を小数1桁に。</p>
+    <p data-line="def exercise_score">運動スコア ＝ 今日チェックしたタスク数 ÷ 有効なタスク数 × 100。</p>
+    <p data-line="def work_score">ワークスコア ＝ ワーク時間 ÷ 目標 × 100。<b>ワークだけ上限なし</b>（200% も保存される。ポイント計算のときに 100 で頭打ち）。</p>
+    <p data-line="def zero = BigDecimal(&quot;0&quot;)">1行メソッド。<b>BigDecimal</b>（誤差のない10進数）を使う。float だと 76.45 が 76.4 に丸められることがあるため。</p>
+    <p data-line="return zero if target.nil? || target &lt;= 0">共通の割り算。目標が 0 なら 0 点（ゼロ除算を防ぐ）。テストでも「目標0」の境界を確かめている。</p>
+    <p data-line="score = [ score, self.class.decimal(GameConfig.score_cap) ].min if cap">上限（<code>config/game.yml</code> の <code>score.cap</code> ＝ 100）で頭打ち。数字はコードに直接書かず GameConfig から読む。</p>
+  </div>
+  <p>総合達成度は、各スコアを 100 で頭打ちにして、重み（睡眠 0.30・食事 0.30・運動 0.20・ワーク 0.20）を掛けて足したものです（<code>total_percent</code>）。式の一覧は <a href="db.html#formulas">7章</a> にあります。</p>
+
+  <h2 id="resolver">4. CharacterStateResolver：キャラの状態を決める</h2>
+  <p><code>app/services/character_state_resolver.rb</code>。キャラが「寝ている」「勉強中」「おなかすいた」「ふつう」のどれかを、<b>上から順に最初に当てはまったもの</b>で決めます。記録を保存するたびに（BaseController の after_action で）呼ばれます。</p>
+  <div class="annot" data-src="app/services/character_state_resolver.rb" data-at="def decide" data-until="    nil">
+    <p data-line="if sleeping?">睡眠を計測中（起床していない記録がある）なら、まず「寝ている」。</p>
+    <p data-line="elsif @user.work_records.in_progress.exists?">ワーク計測中なら「勉強中」。<code>in_progress</code> は「終了時刻が nil」の scope。</p>
+    <p data-line="elsif (meal_type = hungry_meal_type)">代入しながら判定する書き方。<code>hungry_meal_type</code> が nil 以外（"lunch" など）なら空腹。</p>
+    <p data-line="[ :normal, nil ]">どれでもなければ「ふつう」。返り値は [状態, 理由] の配列。</p>
+    <p data-line="@sleeping ||= ">メモ化。何度呼ばれても SQL は1回だけ。</p>
+    <p data-line="return nil if @goal.nil?">目標（食事時刻）がない人は空腹にならない。</p>
+    <p data-line="slots = Goal::MEAL_TIME_COLUMNS.filter_map do |column|">目標の朝・昼・夜の時刻を「今日の日時」にした一覧を作る。<code>filter_map</code> は map しながら nil を捨てる。</p>
+    <p data-line="end.sort_by(&amp;:last)">時刻の早い順に並べる。<code>&amp;:last</code> は <code>{ |x| x.last }</code> の短縮形。</p>
+    <p data-line="slots.each_with_index do |(meal_type, meal_at), index|">1つずつ見る。<code>(meal_type, meal_at)</code> は配列を2つの変数に分ける書き方。</p>
+    <p data-line="until_at = slots[index + 1]&amp;.last || @today.end_of_day">空腹が続くのは「次の食事時刻まで」。夕食なら今日の終わりまで。</p>
+    <p data-line="next unless (meal_at + @settings[:hungry_grace_minutes].minutes) &lt;= @now">食事時刻 ＋ 猶予 60 分（<code>game.yml</code> の <code>hungry_grace_minutes</code>）をまだ過ぎていなければ、空腹ではない。</p>
+    <p data-line="next if @user.meals.on(@today).where(meal_type: meal_type).exists?">その区分（例：昼食）の記録が今日あれば、空腹ではない。</p>
+    <p data-line="next if @user.meals.where(eaten_at: meal_at..@now).exists?">区分が違っても、食事時刻より後に何か食べていれば空腹ではない。<code>a..b</code> は範囲（SQL の BETWEEN）。</p>
+    <p data-line="return meal_type">ここまで来たら、この区分で空腹。</p>
+  </div>
+  <p class="small">状態が変わったときだけ <code>apply</code> で <code>characters.state</code> を更新し、<code>character_state_logs</code> に履歴を残します。運動中（汗）の表示はブラウザの中だけのタイマーなので、ここでは判定しません。</p>
+
+  <h2 id="timer">5. TimerRecorder#finish：起床ボタンの中身</h2>
+  <p><code>app/services/timer_recorder.rb</code>。ホームの「起きた」「ワーク終了」ボタンで呼ばれます。睡眠とワークで同じコードを使い、<code>@klass</code>（SleepRecord か WorkRecord）だけが違います。</p>
+  <div class="annot" data-src="app/services/timer_recorder.rb" data-at="def finish(at: Time.current)" data-n="16">
+    <p data-line="def finish(at: Time.current)">終了時刻は引数で渡せる（テストで時刻を指定するため）。普段は今。</p>
+    <p data-line="record = in_progress_record">計測中の記録（終了時刻が空のもの）を探す。</p>
+    <p data-line="return failure(:not_in_progress) unless record">なければ失敗。文言は ja.yml の <code>api.errors.timer.not_in_progress</code>。</p>
+    <p data-line="if at &lt; record.started_time + 1.minute">1分未満なら、押し間違いとみなして記録を消す。</p>
+    <p data-line="return discarded">「記録しなかった」という結果。画面は <code>data.discarded</code> を見て「1分未満のため記録できません」と表示する。</p>
+    <p data-line="record[@klass.finish_column] = at">終了時刻を入れる。睡眠なら <code>woke_at</code>、ワークなら <code>ended_at</code>（列名もクラスから取る）。</p>
+    <p data-line="return failure_from(record) unless record.save">保存。モデルのコールバックで「何分か」と「どの日の記録か（起床した日）」が計算される。</p>
+    <p data-line="refresh(record.recorded_on)">その日の達成度（スコア）を計算し直す → DailyAchievementUpdater → ScoreCalculator。</p>
+    <p data-line="award(@kind, at)">進化ポイントを足す（その日のその項目の1回目だけ）。</p>
+  </div>
+
+  <h2 id="act">6. HomePage の act()：ボタンを押してから画面が変わるまで</h2>
+  <p><code>frontend/src/pages/home/HomePage.jsx</code>。ホームの「寝る」「起きた」「ワーク開始」などのボタンは、すべてこの1つの関数を使います。</p>
+  <div class="annot" data-src="frontend/src/pages/home/HomePage.jsx" data-at="async function act(kind, action, confirmMessage)" data-until="setBusy(false)">
+    <p data-line="async function act(kind, action, confirmMessage)">例：<code>act('sleep_records', 'finish')</code> → 起床。<code>kind</code> と <code>action</code> の組み合わせで6種類のボタンに対応。</p>
+    <p data-line="if (confirmMessage &amp;&amp; !window.confirm(confirmMessage)) return">取り消しなどは「本当に？」と確認し、キャンセルなら何もしない。</p>
+    <p data-line="setBusy(true)">処理中にする（ボタンを押せなくして、二度押しを防ぐ）。</p>
+    <p data-line="const data = await api(`/${kind}/${action}`, {">URL を組み立てて POST。<code>/sleep_records/finish</code> → Rails の <code>SleepRecordsController#finish</code>。</p>
+    <p data-line="await load()">成功したら、ホームの情報（キャラ・スコア・タイマー）を <code>GET /home</code> で読み直す。<b>画面はサーバーの最新の状態から描き直す</b>のがこのアプリの基本。</p>
+    <p data-line="if (data.discarded) {">1分未満で記録されなかったときのお知らせ。</p>
+    <p data-line="if (kind === 'sleep_records' &amp;&amp; action === 'finish') {">起床なら「おはよう！ 睡眠時間は…」。</p>
+    <p data-line="} catch (error) {">失敗したら、Rails が返したエラー文を表示し、念のためホームを読み直す。</p>
+    <p data-line="} finally {">成功・失敗どちらでも、最後に処理中を解除する。</p>
+  </div>
+  <div class="callout ok"><span class="callout-title">つなげて読むと</span><p>ボタン → <b>act()</b> → <b>api()</b> → Rails の <b>BaseController</b>（ログイン確認・確定処理）→ <b>TimedRecordsController#finish</b> → <b>TimerRecorder#finish</b> → <b>ScoreCalculator</b> → after_action で <b>CharacterStateResolver</b> → JSON → act() の <b>load()</b> → 画面が変わる。この章の1〜6がそのまま1本の流れになっています。<a href="flow.html#sleep_finish-2">3章「起きた」</a>で動きを確認してください。</p></div>
+</div>
