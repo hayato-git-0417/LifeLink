@@ -198,3 +198,8 @@ details.viz-table summary { font-size: 12.5px; font-weight: 400; color: #666666;
 .viz-trace-err { background: #fdf0f0; border: 1px solid #dc3c3d; border-radius: 8px; padding: 6px 12px; margin-bottom: 8px; }
 .viz-trace-err code { background: transparent; color: #b4232a; font-weight: 700; }
 .viz-log + .viz-panel { margin-top: 10px; }
+
+/* 9章・10章 */
+.viz-order-label { font-size: 12px; color: #666666; margin-top: 8px; }
+dl.glossary dt.flash { animation: vizFlash 1.6s ease-out; }
+@keyframes vizFlash { 0%, 40% { background: #fff1c2; } 100% { background: transparent; } }

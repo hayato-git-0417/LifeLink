@@ -6,6 +6,10 @@
   <p class="lead">知らないファイルに出会ったら、ここでファイル名を検索してください。<b>どの層のファイルか</b>と<b>何をするファイルか</b>が分かります。説明は、ファイル先頭のコメント（AI が書いたもの）と、この資料で書き足した説明です。</p>
   <nav class="toc" data-auto></nav>
 
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">層ごとのコードの量</span><span class="viz-sub">ファイル辞典の「層」ごとの行数。画面（React）が一番多く、テストも多めです。</span></figcaption>
+    <div data-viz="fl-layers"></div>
+  </figure>
   <h2 id="dict">ファイル辞典</h2>
   <div class="files-tools">
     <input id="fileSearch" class="search" type="search" placeholder="ファイル名・説明で検索（例: meal、スコア、Home）" autocomplete="off">
@@ -21,6 +25,10 @@
   <h2 id="api">画面 ↔ API ↔ コントローラ ↔ サービス 対応表</h2>
   <p>画面で何か操作すると、<code>api()</code> がこの表の API を呼びます。URL の先頭の <code>/api/v1</code> は省略しています。コントローラは <code>app/controllers/api/v1/</code>、サービスは <code>app/services/</code> にあります。</p>
   <p class="small">共通：ログインが必要な API はすべて <code>BaseController</code> の <code>authenticate_user!</code>・<code>process_evolution_decay</code> を通ります。<b>★</b> の付いたコントローラは <code>game_api</code> なので、前に <code>OverdueTimerCloser</code>・<code>DailyFinalizer</code>、後（GET 以外で成功したとき）に <code>CharacterStateResolver</code> も動きます。</p>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">画面 → コントローラ → サービスのつながり（主なもの）</span><span class="viz-sub">下の対応表を図にしたもの。マウスを乗せると、その箱から左右にたどれる箱が全部濃くなります。</span></figcaption>
+    <div data-viz="fl-graph"></div>
+  </figure>
   <table>
     <tr><th>画面（URL / ファイル）</th><th>操作</th><th>API</th><th>コントローラ#アクション</th><th>主なサービス</th></tr>
     <tr><td rowspan="2">ログイン <code>/login</code><br><span class="small">LoginPage.jsx → AuthContext.jsx</span></td><td>ログイン</td><td><code>POST /auth/sign_in</code></td><td>auth/sessions#create（devise_token_auth）</td><td>—</td></tr>

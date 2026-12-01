@@ -75,7 +75,7 @@
           h('div', { class: 'viz-controls' }, [h('a', { href: cur.href, text: '関係する説明へ' }), h('button', { class: 'viz-btn', type: 'button', text: '最初から', onclick: () => { path = ['start']; render() } })]),
         )
       } else {
-        box.append(h('p', { class: 'viz-wizard-q', text: cur.q }), h('div', { class: 'viz-controls' }, cur.opts.map(([label, next]) => h('button', { class: 'viz-btn', type: 'button', text: label, onclick: () => { path.push(next); render() } }))))
+        box.append(h('p', { class: 'viz-wizard-q', text: cur.q }), h('div', { class: 'viz-controls' }, cur.opts.map(([label, next]) => h('button', { class: 'viz-btn', type: 'button', text: label, onclick: () => { if (TREE[path.at(-1)] !== cur) return; path.push(next); render() } }))))
       }
     }
     render()

@@ -1,4 +1,5 @@
 <!-- title: 全体像とフォルダ地図 -->
+<!-- scripts: <script src="assets/files-data.js"></script> -->
 <div class="doc">
   <p class="eyebrow">1. 全体像</p>
   <h1>全体像とフォルダ地図</h1>
@@ -120,6 +121,10 @@
 
   <h2 id="map">フォルダ地図</h2>
   <p>普段読むのは <b>太字</b> のフォルダです。全ファイルの説明は <a href="files.html">6. ファイル辞典</a>にあります。</p>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">どこにどれだけコードがあるか（行数の地図）</span><span class="viz-sub">面積が行数に比例します。色は4つのまとまり（フロント・サーバー・DB と設定・テスト）。マウスを乗せると行数とファイル数が出ます。画面（frontend/src/pages）が一番大きく、計算の中心は app/services です。</span></figcaption>
+    <div data-viz="ov-treemap"></div>
+  </figure>
   <div class="grid-2">
 <pre class="tree"><b>LifeLink/</b>            ← Rails（サーバー）のルート
 ├─ <b>app/</b>
@@ -172,6 +177,10 @@
 
   <h2 id="life">1回のリクエストの一生</h2>
   <p>どのボタンを押しても、だいたい次の順に進みます。<a href="flow.html">3. データの流れ</a>で、実際のボタンごとにアニメーションで確認できます。</p>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">1回のリクエストが通る場所</span><span class="viz-sub">横が時間、縦が場所。下の手順 1〜10 と同じ番号です。</span></figcaption>
+    <div data-viz="ov-life"></div>
+  </figure>
   <ol class="steps">
     <li><b>画面（React）</b>：ボタンの <code>onClick</code> などで関数が呼ばれ、<code>api('/...')</code> を呼ぶ。</li>
     <li><b>api/client.js</b>：保存してあるトークンをヘッダーに付けて <code>fetch</code> する。</li>
