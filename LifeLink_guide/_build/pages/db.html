@@ -1,0 +1,143 @@
+<!-- title: DBとゲームの定数 -->
+<div class="doc">
+  <p class="eyebrow">7. DBとゲームの定数</p>
+  <h1>どんなデータが、どのテーブルに入り、どう計算されるか</h1>
+  <p class="lead">テーブルの一覧とつながり（ER 図）、ゲームの数字を決めている <code>config/game.yml</code>、そしてスコア・ポイント・進化の計算式をまとめます。テーブルの正確な定義は <code>db/schema.rb</code>（マイグレーションから自動で作られるファイル）を見てください。</p>
+  <nav class="toc" data-auto></nav>
+
+  <h2 id="er">テーブルのつながり（ER 図）</h2>
+  <p>ほぼすべてのテーブルが <code>user_id</code> で <b>users</b> につながっています。線は「外部キーでつながっている」ことを表します。</p>
+  <div class="diagram">
+    <svg viewBox="0 0 1000 540" role="img" aria-label="テーブルのつながり">
+      <g stroke="#a8a29e" stroke-width="1.6" fill="none">
+        <path d="M500,264 L107,43"/><path d="M500,264 L302,43"/><path d="M500,264 L497,43"/><path d="M500,264 L692,43"/><path d="M500,264 L887,43"/>
+        <path d="M500,264 L107,163"/><path d="M500,264 L887,163"/>
+        <path d="M500,264 L497,403"/><path d="M500,264 L692,403"/>
+        <path d="M496,268 L298,407"/><path d="M504,262 L306,399"/>
+        <path d="M107,163 L107,283"/><path d="M60,163 L60,403"/>
+        <path d="M887,163 L887,283"/>
+        <path d="M497,403 L692,503"/><path d="M692,503 L887,503"/>
+        <path d="M497,403 L302,503" stroke-dasharray="5 4"/>
+      </g>
+      <g font-size="12">
+        <!-- users -->
+        <rect x="380" y="236" width="240" height="56" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+        <text x="500" y="260" text-anchor="middle" font-weight="700" font-size="15" font-family="Consolas, monospace">users</text>
+        <text x="500" y="280" text-anchor="middle" fill="#57534e">ユーザー（ログイン・プロフィール）</text>
+      </g>
+      <g font-size="11.5">
+        <g><rect x="20" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#2563eb"/><text x="107" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">goals</text><text x="107" y="56" text-anchor="middle" fill="#57534e">目標（1人1行）</text></g>
+        <g><rect x="215" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#7c3aed"/><text x="302" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">daily_achievements</text><text x="302" y="56" text-anchor="middle" fill="#57534e">日ごとのスコア・ポイント</text></g>
+        <g><rect x="410" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="497" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">sleep_records</text><text x="497" y="56" text-anchor="middle" fill="#57534e">睡眠の記録</text></g>
+        <g><rect x="605" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="692" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">work_records</text><text x="692" y="56" text-anchor="middle" fill="#57534e">ワークの記録</text></g>
+        <g><rect x="800" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="887" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">exercise_records</text><text x="887" y="56" text-anchor="middle" fill="#57534e">運動の時間の記録</text></g>
+        <g><rect x="20" y="140" width="175" height="46" rx="8" fill="#fff" stroke="#ea580c"/><text x="107" y="159" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">characters</text><text x="107" y="176" text-anchor="middle" fill="#57534e">キャラ（1人1匹）・ポイント</text></g>
+        <g><rect x="800" y="140" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="887" y="159" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">exercise_tasks</text><text x="887" y="176" text-anchor="middle" fill="#57534e">運動タスク（目標）</text></g>
+        <g><rect x="20" y="260" width="175" height="46" rx="8" fill="#fff" stroke="#ea580c"/><text x="107" y="279" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">character_state_logs</text><text x="107" y="296" text-anchor="middle" fill="#57534e">状態の履歴</text></g>
+        <g><rect x="800" y="260" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="887" y="279" text-anchor="middle" font-weight="700" font-family="Consolas, monospace" font-size="10.5">exercise_task_completions</text><text x="887" y="296" text-anchor="middle" fill="#57534e">タスクのチェック（日ごと）</text></g>
+        <g><rect x="20" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#ea580c"/><text x="107" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">evolution_point_logs</text><text x="107" y="416" text-anchor="middle" fill="#57534e">進化ポイントの増減履歴</text></g>
+        <g><rect x="215" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#0891b2"/><text x="302" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">follows</text><text x="302" y="416" text-anchor="middle" fill="#57534e">誰が誰をフォロー（2本）</text></g>
+        <g><rect x="410" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="497" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">meals</text><text x="497" y="416" text-anchor="middle" fill="#57534e">食事の記録</text></g>
+        <g><rect x="605" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#0891b2"/><text x="692" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">notifications</text><text x="692" y="416" text-anchor="middle" fill="#57534e">通知</text></g>
+        <g><rect x="800" y="380" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a8a29e" stroke-dasharray="4 3"/><text x="887" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">nutrition_standards</text><text x="887" y="416" text-anchor="middle" fill="#57534e">年齢・性別ごとの栄養基準</text></g>
+        <g><rect x="215" y="480" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a16207"/><text x="302" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace" font-size="10.5">active_storage_*</text><text x="302" y="516" text-anchor="middle" fill="#57534e">写真（meals.photo）</text></g>
+        <g><rect x="410" y="480" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a8a29e" stroke-dasharray="4 3"/><text x="497" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace" font-size="10.5">character_animations</text><text x="497" y="516" text-anchor="middle" fill="#57534e">状態ごとの GIF（単独）</text></g>
+        <g><rect x="605" y="480" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="692" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">meal_food_items</text><text x="692" y="516" text-anchor="middle" fill="#57534e">食事に含まれる食品と量</text></g>
+        <g><rect x="800" y="480" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a16207"/><text x="887" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">food_compositions</text><text x="887" y="516" text-anchor="middle" fill="#57534e">食品成分表（マスタ）</text></g>
+      </g>
+    </svg>
+  </div>
+  <p class="small">点線の枠は users とつながっていない「マスタ」（基準の表）です。どちらも <code>bundle exec rails db:seed</code>（<code>db/seeds.rb</code>）で入ります。<code>food_compositions</code> は <code>db/data/food_composition_2020.csv</code> を <code>FoodCompositionImporter</code> が読み込みます。</p>
+
+  <h2 id="tables">テーブル一覧</h2>
+  <table>
+    <tr><th>テーブル</th><th>モデル</th><th>中身・大事な列</th></tr>
+    <tr><td><code>users</code></td><td>User</td><td>ログイン ID（<code>account_id</code>）・名前・生年月日・性別・身長体重・活動量。<code>tokens</code> は devise_token_auth のトークン。<code>email</code> は内部用に自動で作られる</td></tr>
+    <tr><td><code>goals</code></td><td>Goal</td><td>睡眠目標（時間 or 時間帯：<code>sleep_goal_type</code>・<code>bedtime</code>・<code>wake_time</code>）・ワーク目標（分）・栄養目標・朝昼夜の食事時刻</td></tr>
+    <tr><td><code>characters</code></td><td>Character</td><td>状態（<code>state</code>）・4項目のポイント（初期 500）・総合ポイント・進化ポイントと段階・継続日数・<code>last_reset_on</code>（どの日まで確定したか）</td></tr>
+    <tr><td><code>sleep_records</code> / <code>work_records</code></td><td>SleepRecord / WorkRecord（Concern <code>TimedRecord</code>）</td><td>開始・終了・分数・<code>recorded_on</code>（集計する日。睡眠は<b>起床した日</b>）。終了が空 ＝ 計測中</td></tr>
+    <tr><td><code>meals</code></td><td>Meal</td><td>区分（<code>meal_type</code>：0 朝食・1 昼食・2 夕食・3 間食）・食べた日時・内容・カロリーと PFC・コメント・<code>recorded_on</code>。写真は Active Storage</td></tr>
+    <tr><td><code>meal_food_items</code></td><td>MealFoodItem</td><td>食事に「食品成分表の食品を何 g」選んだか</td></tr>
+    <tr><td><code>exercise_tasks</code> / <code>exercise_task_completions</code></td><td>ExerciseTask / ExerciseTaskCompletion</td><td>運動タスクと、その日にチェックしたか（<code>target_date</code>）</td></tr>
+    <tr><td><code>exercise_records</code></td><td>ExerciseRecord</td><td>運動タイマーで計った時間</td></tr>
+    <tr><td><code>daily_achievements</code></td><td>DailyAchievement</td><td>日ごとの4スコア・ポイントの増減・その日の終わりのポイント・<code>finalized_at</code>（確定した時刻。空なら未確定）</td></tr>
+    <tr><td><code>character_state_logs</code></td><td>CharacterStateLog</td><td>状態がいつからいつまで続いたか（<code>ended_at</code> が空 ＝ 今の状態）</td></tr>
+    <tr><td><code>evolution_point_logs</code></td><td>EvolutionPointLog</td><td>進化ポイントが増えた・減った理由と量（記録 / 休み）</td></tr>
+    <tr><td><code>follows</code></td><td>Follow</td><td><code>follower_id</code>（する人）→ <code>followed_id</code>（される人）。両方向あれば相互フォロー</td></tr>
+    <tr><td><code>notifications</code></td><td>Notification</td><td>フォローされた・進化した などの通知。<code>read_at</code> が空 ＝ 未読</td></tr>
+  </table>
+  <div class="callout info">
+    <span class="callout-title">enum の数字に注意</span>
+    <p>DB を直接見ると <code>meal_type</code> や <code>state</code> は数字です。数字と名前の対応は、各モデルの <code>enum</code> の行に書いてあります（例：<code>app/models/meal.rb</code>）。</p>
+  </div>
+
+  <h2 id="config">ゲームの定数：config/game.yml</h2>
+  <p>スコアの重みやポイントの上限など、<b>ゲームのバランスを決める数字は、すべてこのファイル</b>にあります。コードは <code>GameConfig.weights</code> のように <code>app/models/game_config.rb</code> を通して読みます。数字を変えたいときはここだけ直します（サーバーの再起動が必要）。</p>
+  <pre data-src="config/game.yml" data-at="shared: &amp;shared" data-until="min_stage_once_reached: 1" data-hl="sleep: 0.30|initial: 500|base: 50|hungry_grace_minutes: 60|stage_thresholds:"></pre>
+  <table>
+    <tr><th>キー</th><th>読み出し</th><th>使っているファイル</th></tr>
+    <tr><td><code>score.weights</code>・<code>score.cap</code></td><td><code>GameConfig.weights</code>・<code>score_cap</code></td><td><code>score_calculator.rb</code></td></tr>
+    <tr><td><code>points</code></td><td><code>GameConfig.points</code></td><td><code>score_calculator.rb</code>・<code>character.rb</code></td></tr>
+    <tr><td><code>mood</code></td><td><code>GameConfig.mood</code></td><td><code>character.rb</code>（<code>mood</code> メソッド）</td></tr>
+    <tr><td><code>timer</code></td><td><code>GameConfig.timer</code></td><td><code>models/concerns/timed_record.rb</code></td></tr>
+    <tr><td><code>character</code></td><td><code>GameConfig.character</code></td><td><code>character.rb</code>・<code>character_state_resolver.rb</code></td></tr>
+    <tr><td><code>meal_classification</code>・<code>meal_times</code></td><td><code>GameConfig.meal_classification</code>・<code>meal_times</code></td><td><code>meal_type_classifier.rb</code>・<code>goal.rb</code> ほか</td></tr>
+    <tr><td><code>pacemaker</code></td><td><code>GameConfig.pacemaker</code></td><td><code>character_state_resolver.rb</code></td></tr>
+    <tr><td><code>evolution</code></td><td><code>GameConfig.evolution</code></td><td><code>evolution_rules.rb</code></td></tr>
+  </table>
+  <p class="small">例外：食事 AI スキャンのしきい値（40・90）は <code>openai_meal_scanner.rb</code> の定数です（<a href="meal-scan.html#consts">4章</a>）。</p>
+
+  <h2 id="formulas">計算式のまとめ</h2>
+  <h3>1. 毎日のスコア（ScoreCalculator）</h3>
+  <table>
+    <tr><th>項目</th><th>式</th><th>上限</th></tr>
+    <tr><td>睡眠</td><td>その日（起床日）の睡眠時間の合計 ÷ 目標睡眠時間 × 100</td><td>100</td></tr>
+    <tr><td>食事</td><td>カロリー・P・F・C それぞれ max(100 − |実際 − 目標| ÷ 目標 × 100, 0) の平均</td><td>100</td></tr>
+    <tr><td>運動</td><td>その日にチェックしたタスク数 ÷ 有効なタスク数 × 100</td><td>100</td></tr>
+    <tr><td>ワーク</td><td>ワーク時間の合計 ÷ 目標ワーク時間 × 100</td><td><b>なし</b>（保存は 200% もありうる）</td></tr>
+  </table>
+  <p class="small">目標が 0 や未設定なら 0 点。小数1桁。<b>総合達成度</b> ＝ Σ min(スコア, 100) × 重み（睡眠 0.30・食事 0.30・運動 0.20・ワーク 0.20）。</p>
+
+  <h3>2. ポイント（DailyFinalizer が1日ごとに確定）</h3>
+  <div class="callout ok">
+    <span class="callout-title">式</span>
+    <p>増減 ＝ round((min(スコア, 100) − 50) × 2)　→　−100 〜 +100<br>
+    新しいポイント ＝ 前のポイント ＋ 増減（0 〜 1000 に収める。初期値 500）<br>
+    総合ポイント ＝ round(睡眠pt × 0.30 ＋ 食事pt × 0.30 ＋ 運動pt × 0.20 ＋ ワークpt × 0.20)</p>
+  </div>
+  <p><b>例：</b>目標 8 時間で 6 時間寝た → 睡眠スコア 75 → 増減 ＝ (75 − 50) × 2 ＝ <b>+50</b>。何も記録しなかった日はスコア 0 → <b>−100</b>。</p>
+  <p class="small">確定は夜中に自動で動くのではなく、<b>翌日以降に最初に API にアクセスしたとき</b>（<code>game_api</code> の <code>prepare_game_state</code>）に、<code>last_reset_on</code> の翌日から昨日までをまとめて行います。確定した日には <code>finalized_at</code> が入り、二度と計算し直しません。</p>
+
+  <h3>3. 気分（Character#mood）</h3>
+  <table>
+    <tr><th>総合ポイント</th><th>700 以上</th><th>400 以上</th><th>200 以上</th><th>200 未満</th></tr>
+    <tr><td>気分</td><td>元気</td><td>普通</td><td>悲しい</td><td>怒り</td></tr>
+  </table>
+
+  <h3>4. 進化（EvolutionRules）</h3>
+  <table>
+    <tr><th>いつ</th><th>式</th></tr>
+    <tr><td>その日その項目を初めて記録したとき</td><td>＋ 100 × 倍率（切り捨て）。倍率 ＝ min(10 ＋ 継続日数, 100) ÷ 10 → 1日目 1.1 倍 … 90日目以降 10 倍</td></tr>
+    <tr><td>記録しなかった日（その日の最初のアクセスでまとめて）</td><td>− 200 × 休んだ日数。一度段階1に達したら、300（段階1のライン）より下には減らない</td></tr>
+    <tr><td>段階</td><td>累計ポイントが 0 / 300 / 3,000 / 25,000 / 150,000 / 1,000,000 以上で段階 0〜5</td></tr>
+  </table>
+  <p class="small">倍率を 10 分の 1 単位の整数（11 ＝ 1.1 倍）で持つのは、小数の誤差を出さないためです。</p>
+
+  <h3>5. 日付と時刻のルール</h3>
+  <ul>
+    <li>DB の日時は <b>UTC</b> で保存され、Rails が日本時間（<code>config.time_zone = "Tokyo"</code>）に直して扱う。DB を直接見ると 9 時間ずれて見えるのはこのため。</li>
+    <li>1日の区切りは <b>日本時間の 0:00</b>。</li>
+    <li>睡眠は <b>起床した日</b> の <code>recorded_on</code> に入る（23:00 に寝て 7:00 に起きたら、起きた日の睡眠）。</li>
+    <li>止め忘れたタイマーは、睡眠 16 時間・ワーク 12 時間で自動終了（<code>timer</code>）。</li>
+  </ul>
+
+  <h2 id="look">DB の中身を自分で見る</h2>
+  <p>LifeLink フォルダで <code>bundle exec rails console</code> を開くと、Ruby でデータを読めます。<b>見るだけ</b>にして、<code>update</code> や <code>destroy</code> は使わないようにしましょう。</p>
+<pre class="cmd"><code>user = User.find_by(account_id: "自分のID")
+user.goal                                   # 目標
+user.character.slice(:state, :total_points, :evolution_points, :evolution_stage)
+user.daily_achievements.order(:target_date).last(3)   # 最近3日のスコア
+user.meals.on(Date.current)                 # 今日の食事
+ScoreCalculator.call(user: user, date: Date.current)  # 今日のスコアを計算（保存はしない）</code></pre>
+  <p class="small">SQL で見たいときは <code>bundle exec rails dbconsole</code>（MySQL のパスワードを聞かれます）。テーブル定義の確認には <code>db/schema.rb</code> を読むのが一番早いです。</p>
+</div>

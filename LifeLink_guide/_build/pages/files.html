@@ -1,0 +1,64 @@
+<!-- title: ファイル辞典・API対応表 -->
+<!-- scripts: <script src="assets/files-data.js"></script><script src="assets/files.js"></script> -->
+<div class="doc doc-wide">
+  <p class="eyebrow">6. ファイル辞典・API対応表</p>
+  <h1>このファイルは何？ この画面はどの API？</h1>
+  <p class="lead">知らないファイルに出会ったら、ここでファイル名を検索してください。<b>どの層のファイルか</b>と<b>何をするファイルか</b>が分かります。説明は、ファイル先頭のコメント（AI が書いたもの）と、この資料で書き足した説明です。</p>
+  <nav class="toc" data-auto></nav>
+
+  <h2 id="dict">ファイル辞典</h2>
+  <div class="files-tools">
+    <input id="fileSearch" class="search" type="search" placeholder="ファイル名・説明で検索（例: meal、スコア、Home）" autocomplete="off">
+    <div id="layerChips" class="chips"></div>
+  </div>
+  <p id="fileCount" class="result-count"></p>
+  <table class="files-table">
+    <thead><tr><th style="width: 150px">層</th><th>ファイル</th><th style="width: 64px">行数</th><th>何をするファイルか</th></tr></thead>
+    <tbody id="fileRows"></tbody>
+  </table>
+  <p class="small muted">【旧】と付いたファイルは、今は使われていない古い実装です。行数が多いファイル（HomePage.jsx・MealFormPage.jsx など）は、画面の中で関数ごとに読むのがおすすめです。</p>
+
+  <h2 id="api">画面 ↔ API ↔ コントローラ ↔ サービス 対応表</h2>
+  <p>画面で何か操作すると、<code>api()</code> がこの表の API を呼びます。URL の先頭の <code>/api/v1</code> は省略しています。コントローラは <code>app/controllers/api/v1/</code>、サービスは <code>app/services/</code> にあります。</p>
+  <p class="small">共通：ログインが必要な API はすべて <code>BaseController</code> の <code>authenticate_user!</code>・<code>process_evolution_decay</code> を通ります。<b>★</b> の付いたコントローラは <code>game_api</code> なので、前に <code>OverdueTimerCloser</code>・<code>DailyFinalizer</code>、後（GET 以外で成功したとき）に <code>CharacterStateResolver</code> も動きます。</p>
+  <table>
+    <tr><th>画面（URL / ファイル）</th><th>操作</th><th>API</th><th>コントローラ#アクション</th><th>主なサービス</th></tr>
+    <tr><td rowspan="2">ログイン <code>/login</code><br><span class="small">LoginPage.jsx → AuthContext.jsx</span></td><td>ログイン</td><td><code>POST /auth/sign_in</code></td><td>auth/sessions#create（devise_token_auth）</td><td>—</td></tr>
+    <tr><td>ログアウト</td><td><code>DELETE /auth/sign_out</code></td><td>devise_token_auth</td><td>—</td></tr>
+    <tr><td rowspan="4">新規登録 <code>/signup</code><br><span class="small">signup/SignupPage.jsx</span></td><td>ID が使えるか</td><td><code>GET /registrations/account_id_available</code></td><td>auth/registrations#account_id_available</td><td>—</td></tr>
+    <tr><td>登録</td><td><code>POST /auth</code></td><td>auth/registrations#create</td><td>—</td></tr>
+    <tr><td>栄養の目標を AI に提案してもらう</td><td><code>POST /goal/nutrition_suggestion</code></td><td>goals#nutrition_suggestion</td><td>NutritionSuggestion → OpenaiNutritionSuggestion</td></tr>
+    <tr><td>目標を保存</td><td><code>PUT /goal</code></td><td>goals#update</td><td>GoalUpdater</td></tr>
+    <tr><td>アプリ起動時（全画面）<br><span class="small">auth/AuthContext.jsx</span></td><td>ログイン中のユーザーを取得</td><td><code>GET /me</code></td><td>me#show</td><td>—</td></tr>
+    <tr><td rowspan="5">ホーム <code>/</code><br><span class="small">home/HomePage.jsx</span></td><td>開く・読み直す（load）</td><td><code>GET /home</code></td><td>homes#show ★</td><td>DailyAchievementUpdater・CharacterStateResolver・HomeNotifier</td></tr>
+    <tr><td>寝る／起きた／取り消し</td><td><code>POST /sleep_records/start|finish|cancel</code></td><td>sleep_records#start ほか ★（親：timed_records）</td><td>TimerRecorder → DailyAchievementUpdater・EvolutionPointAwarder</td></tr>
+    <tr><td>ワーク開始／終了／取り消し</td><td><code>POST /work_records/start|finish|cancel</code></td><td>work_records#start ほか ★（親：timed_records）</td><td>同上</td></tr>
+    <tr><td>運動タスクのチェック</td><td><code>POST / DELETE /exercise_tasks/:id/completion</code></td><td>exercise_task_completions#create / destroy ★</td><td>DailyAchievementUpdater・EvolutionPointAwarder</td></tr>
+    <tr><td>運動の時間を記録</td><td><code>POST /exercise_records</code></td><td>exercise_records#create ★</td><td>同上</td></tr>
+    <tr><td rowspan="6">食事 <code>/meals</code> ・ <code>/meals/new</code> ・ <code>/meals/:id/edit</code><br><span class="small">meals/MealsPage.jsx・MealFormPage.jsx・MealListPage.jsx</span></td><td>今日の食事・一覧</td><td><code>GET /meals?date= / ?from=&amp;to=</code></td><td>meals#index ★</td><td>—</td></tr>
+    <tr><td>写真で解析</td><td><code>POST /meals/scan</code></td><td>meals#scan ★</td><td>MealScanner::ImageNormalizer・OpenaiMealScanner・MealPortionNutrition（<a href="meal-scan.html">4章</a>）</td></tr>
+    <tr><td>食品を検索</td><td><code>GET /food_compositions?q=</code></td><td>food_compositions#index</td><td>—</td></tr>
+    <tr><td>保存（新規）</td><td><code>POST /meals</code></td><td>meals#create ★</td><td>MealTypeClassifier・MealFoodItemUpdater・DailyAchievementUpdater・EvolutionPointAwarder</td></tr>
+    <tr><td>修正</td><td><code>PATCH /meals/:id</code></td><td>meals#update ★</td><td>MealTypeClassifier・MealFoodItemUpdater・DailyAchievementUpdater</td></tr>
+    <tr><td>削除</td><td><code>DELETE /meals/:id</code></td><td>meals#destroy ★</td><td>DailyAchievementUpdater</td></tr>
+    <tr><td>運動 <code>/exercise</code> ・ <code>/exercise/tasks</code><br><span class="small">exercise/ExercisePage.jsx ほか</span></td><td>今日のタスク・タスクの設定</td><td><code>GET /exercise_tasks/today</code> ・ <code>GET / PUT /goal</code></td><td>exercise_tasks#today ★ ・ goals#show / update</td><td>GoalUpdater</td></tr>
+    <tr><td rowspan="3">詳細（グラフ） <code>/details</code><br><span class="small">details/DetailsPage.jsx</span></td><td>日ごとのスコア・ポイント</td><td><code>GET /daily_achievements?from=&amp;to=</code></td><td>daily_achievements#index ★</td><td>ScoreCalculator（JSON 作成で使用）</td></tr>
+    <tr><td>睡眠・ワーク・運動の記録の一覧／修正／削除</td><td><code>GET / PATCH / DELETE /sleep_records</code> など</td><td>sleep_records#index / update / destroy ★ ほか</td><td>TimerRecorder</td></tr>
+    <tr><td>相互フォローの人の詳細 <code>/users/:id/details</code></td><td><code>GET /users/:id/records</code></td><td>user_records#show</td><td>—</td></tr>
+    <tr><td rowspan="3">フォロー <code>/follows</code> ・ <code>/users/:id</code><br><span class="small">social/FollowsPage.jsx・UserPage.jsx・FollowButton.jsx</span></td><td>ユーザー検索・フォロー一覧</td><td><code>GET /users?q=</code> ・ <code>GET /users/:id/followers|followings</code></td><td>users#index / followers / followings</td><td>—</td></tr>
+    <tr><td>ユーザーのページ</td><td><code>GET /users/:id</code></td><td>users#show</td><td>—</td></tr>
+    <tr><td>フォローする／外す</td><td><code>POST / DELETE /users/:id/follow</code></td><td>follows#create / destroy</td><td>—（通知を作る）</td></tr>
+    <tr><td>通知 <code>/notifications</code></td><td>一覧・すべて既読</td><td><code>GET /notifications</code> ・ <code>POST /notifications/read_all</code></td><td>notifications#index / read_all</td><td>—</td></tr>
+    <tr><td rowspan="2">設定 <code>/settings/*</code><br><span class="small">settings/ProfileEditPage.jsx・GoalEditPage.jsx</span></td><td>プロフィール・アイコン</td><td><code>PATCH /me</code></td><td>me#update</td><td>—</td></tr>
+    <tr><td>目標の変更</td><td><code>GET / PUT /goal</code> ・ <code>GET /goal/nutrition_defaults</code></td><td>goals#show / update / nutrition_defaults</td><td>GoalUpdater・NutritionDefaults・PersonalNutritionTargets</td></tr>
+    <tr><td>進化のテストパネル（開発用）</td><td>進化のシミュレーション</td><td><code>/dev/evolution</code></td><td>dev/evolutions</td><td>EvolutionSandbox</td></tr>
+  </table>
+  <div class="callout info">
+    <span class="callout-title">自分で確かめる方法</span>
+    <ul>
+      <li><b>全部の URL とコントローラの一覧</b>：LifeLink フォルダで <code>bundle exec rails routes -g api</code></li>
+      <li><b>ある画面がどの API を呼ぶか</b>：その画面のファイルで <code>api(</code> を検索</li>
+      <li><b>実際に呼ばれた API</b>：ブラウザで F12 →「ネットワーク」タブ → 画面を操作</li>
+    </ul>
+  </div>
+</div>

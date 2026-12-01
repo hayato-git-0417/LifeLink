@@ -1,0 +1,93 @@
+<!-- title: 用語集 -->
+<div class="doc">
+  <p class="eyebrow">10. 用語集</p>
+  <h1>この資料とコードに出てくる言葉</h1>
+  <p class="lead">分からない言葉は Ctrl+F で探してください。カッコの中は、このアプリで使われている場所です。</p>
+  <nav class="toc" data-auto></nav>
+
+  <h2 id="web">Web・通信</h2>
+  <dl class="glossary">
+    <dt>API</dt><dd>プログラム同士がやりとりする窓口。このアプリでは、React が Rails の <code>/api/v1/...</code> の URL に HTTP でリクエストを送り、JSON を受け取る。</dd>
+    <dt>HTTP メソッド（GET / POST / PATCH / PUT / DELETE）</dt><dd>リクエストの種類。GET は読むだけ、POST は作る・実行する、PATCH / PUT は更新、DELETE は削除。</dd>
+    <dt>ステータスコード</dt><dd>返事の結果を表す番号。200 成功・201 作成した・204 成功（本文なし）・401 ログインが必要・404 見つからない・422 入力が正しくない・500 サーバーのエラー（<a href="debug.html#status">8章</a>）。</dd>
+    <dt>JSON</dt><dd>データを文字で表す形式。<code>{"meal": {"content": "カレー"}}</code>。Ruby のハッシュ・JavaScript のオブジェクトとほぼ同じ形。</dd>
+    <dt>リクエストヘッダー</dt><dd>リクエストに付ける付加情報。このアプリではログインの証明（access-token・client・uid）をヘッダーで送る。</dd>
+    <dt>multipart / FormData</dt><dd>ファイル（写真）と文字を一緒に送る形式。<code>meal[photo]</code> のように送ると Rails では <code>params[:meal][:photo]</code> になる。</dd>
+    <dt>プロキシ（Vite の proxy）</dt><dd>開発中、ブラウザは <code>localhost:5173</code>（Vite）にだけアクセスし、<code>/api</code> などは Vite が <code>localhost:3000</code>（Rails）に転送する。だから CORS の設定がいらない（<code>frontend/vite.config.js</code>）。</dd>
+    <dt>CORS</dt><dd>違うポートやドメインの API をブラウザから呼ぶときの制限。このアプリはプロキシを使うので関係しない。</dd>
+    <dt>localStorage</dt><dd>ブラウザにデータを保存する場所。ログインのトークン（<code>sotuken_b02.auth</code>）や部屋の家具の配置を保存している。</dd>
+    <dt>base64</dt><dd>画像などのバイナリデータを文字列にする方法。OpenAI に写真を送るときに使う。</dd>
+  </dl>
+
+  <h2 id="rails">Ruby・Rails</h2>
+  <dl class="glossary">
+    <dt>MVC</dt><dd>Model（データ）・View（表示）・Controller（受付）に分ける設計。このアプリでは View の代わりに React が画面を作り、Rails は JSON を返すだけ（API モード）。</dd>
+    <dt>API モード（<code>--api</code>）</dt><dd>画面（HTML のテンプレート）を作らない Rails。<code>app/views</code> がほぼ空で、コントローラは <code>render json:</code> で返す。</dd>
+    <dt>ルーティング（<code>config/routes.rb</code>）</dt><dd>URL とコントローラのアクションの対応表（<a href="syntax.html#rails-routes">2章 RL1</a>）。</dd>
+    <dt>アクション</dt><dd>コントローラの public メソッド（index・show・create・update・destroy・scan など）。1つの URL に1つ対応する。</dd>
+    <dt>before_action / after_action</dt><dd>アクションの前・後に自動で呼ぶメソッドの登録（<a href="syntax.html#rails-filter">2章 RL2</a>）。</dd>
+    <dt>params / Strong Parameters</dt><dd>送られてきたデータ。<code>require</code> と <code>permit</code> で受け取ってよい項目だけを通す（<a href="syntax.html#rails-params">2章 RL3</a>）。</dd>
+    <dt>ActiveRecord</dt><dd>Ruby のクラス（モデル）と DB のテーブルを結びつけるしくみ。SQL を書かずに <code>where</code>・<code>find</code>・<code>save</code> で操作できる。</dd>
+    <dt>マイグレーション</dt><dd>テーブルを作る・列を足す手順を書いた Ruby ファイル（<code>db/migrate/</code>）。<code>rails db:migrate</code> で DB に反映し、結果が <code>db/schema.rb</code> に書き出される。</dd>
+    <dt>schema.rb</dt><dd>今のテーブル定義の全体。テスト用の DB はこれから作られる。手で編集しない。</dd>
+    <dt>アソシエーション（has_many / belongs_to）</dt><dd>テーブル同士のつながりの宣言（<a href="syntax.html#rails-assoc">2章 RL4</a>）。</dd>
+    <dt>バリデーション（validates）</dt><dd>保存前の入力チェック。失敗すると <code>errors.full_messages</code> にエラー文が入る。</dd>
+    <dt>コールバック</dt><dd>保存の前後などに自動で呼ばれるメソッド（<code>before_validation</code> など）。</dd>
+    <dt>scope</dt><dd>よく使う検索条件に付けた名前（<code>Meal.on(date)</code>・<code>SleepRecord.in_progress</code>）。</dd>
+    <dt>enum</dt><dd>DB には数字で保存し、コードでは名前で扱う列（<code>meal_type</code>・<code>state</code>）。</dd>
+    <dt>Concern</dt><dd>複数のモデルやコントローラで共通の処理をまとめた部品（<code>TimedRecord</code>）。</dd>
+    <dt>サービスオブジェクト</dt><dd><code>app/services/</code> のクラス。「スコアを計算する」など1つの仕事だけをし、<code>.call</code> で呼ぶ。コントローラを短く保つため（<a href="syntax.html#r-service">2章 R3</a>）。</dd>
+    <dt>トランザクション / with_lock</dt><dd>まとめて成功するか、まとめて取り消すかの単位 ／ 行をロックして同時の処理を順番にする（<a href="syntax.html#rails-tx">2章 RL7</a>）。</dd>
+    <dt>N+1 問題</dt><dd>一覧の1件ごとに関連データの SQL が飛んで遅くなること。<code>includes</code> で防ぐ。</dd>
+    <dt>Active Storage</dt><dd>Rails のファイル保存のしくみ。食事の写真・アイコンを <code>storage/</code> に保存し、<code>/rails/active_storage/...</code> の URL で返す。</dd>
+    <dt>I18n / ja.yml</dt><dd>画面の文言を1か所にまとめるしくみ。<code>I18n.t("api.errors.not_found")</code> で <code>config/locales/ja.yml</code> の文を取り出す。</dd>
+    <dt>devise_token_auth</dt><dd>トークンでログインを管理する gem。<code>authenticate_user!</code>・<code>current_user</code> を用意する。トークンはリクエストのたびに入れ替わる。</dd>
+    <dt>current_user</dt><dd>今ログインしているユーザー。他人のデータを触らないため、データは必ずここから取る。</dd>
+    <dt>シンボル（<code>:sleep</code>）</dt><dd>名前を表す軽い値。ハッシュのキーやメソッド名の指定に使う。</dd>
+    <dt>ブロック・yield</dt><dd>メソッドに渡す小さな処理（<code>do |x| ... end</code>）。メソッドの中の <code>yield</code> でそれが実行される（<a href="syntax.html#r-block">2章 R4</a>）。</dd>
+    <dt>BigDecimal</dt><dd>誤差のない10進数の小数。スコアの計算で使う（float だと四捨五入がずれることがある）。</dd>
+    <dt>minitest / stub</dt><dd>Rails 標準のテストのしくみ ／ テスト中だけ本物の代わりに決まった答えを返す偽物（OpenAI を呼ばないため）。</dd>
+    <dt>libvips（ruby-vips）</dt><dd>高速な画像処理ライブラリ。写真の縮小・JPEG 変換に使う（<code>ImageNormalizer</code>）。</dd>
+  </dl>
+
+  <h2 id="react">JavaScript・React</h2>
+  <dl class="glossary">
+    <dt>React</dt><dd>画面を「部品（コンポーネント）」の組み合わせで作るライブラリ。データ（state）が変わると自動で描き直す。</dd>
+    <dt>Vite</dt><dd>React の開発サーバーとビルドの道具。<code>npm run dev</code> で起動、<code>npm run build</code> で本番用のファイルを作る。</dd>
+    <dt>コンポーネント</dt><dd>JSX を返す関数。<code>HomePage</code>・<code>FollowButton</code> など。名前は大文字で始める。</dd>
+    <dt>JSX</dt><dd>JavaScript の中に HTML のように書ける書き方。<code>class</code> は <code>className</code>、<code>{ }</code> の中に式を書ける。</dd>
+    <dt>props</dt><dd>親コンポーネントから子に渡す値（関数の引数）。</dd>
+    <dt>state / useState</dt><dd>コンポーネントが覚えておく値。更新関数で変えると画面が描き直される（<a href="syntax.html#x-state">2章 X2</a>）。</dd>
+    <dt>useEffect</dt><dd>表示のあとや、ある値が変わったときに動かす処理（API の読み込みなど）。</dd>
+    <dt>フック（Hook）</dt><dd><code>use</code> で始まる React の関数（useState・useEffect・useAuth など）。</dd>
+    <dt>Context</dt><dd>どのコンポーネントからでも使える共有の値。ログイン状態（<code>AuthContext</code>）に使う。</dd>
+    <dt>React Router</dt><dd>URL ごとに表示するコンポーネントを切り替える（<code>App.jsx</code> の <code>&lt;Route&gt;</code>）。</dd>
+    <dt>CSS Modules</dt><dd><code>xxx.module.css</code> のクラス名を、そのファイルだけで使えるようにするしくみ。<code>styles.card</code> のように使う。</dd>
+    <dt>async / await / Promise</dt><dd>時間のかかる処理（通信）を待つ書き方。<code>await</code> は結果が来るまで待つ。</dd>
+    <dt>fetch</dt><dd>ブラウザ標準の通信の関数。このアプリでは <code>api()</code> の中で使う。</dd>
+    <dt>Canvas</dt><dd>ブラウザで画像を描ける部品。写真の圧縮に使う（<code>compressPhoto</code>）。</dd>
+    <dt>Recharts</dt><dd>グラフを描く React のライブラリ。詳細画面のグラフに使う。</dd>
+  </dl>
+
+  <h2 id="app">このアプリの言葉</h2>
+  <dl class="glossary">
+    <dt>4項目</dt><dd>睡眠（sleep）・食事（meal）・運動（exercise）・ワーク（work）。コードでは <code>ScoreCalculator::ITEMS</code>。</dd>
+    <dt>スコア</dt><dd>その日の目標に対する達成度（0〜100%、ワークだけ上限なし）。<code>daily_achievements</code> に保存（<a href="db.html#formulas">7章</a>）。</dd>
+    <dt>総合達成度</dt><dd>4つのスコアを重み付きで合計した、今日の %。</dd>
+    <dt>ポイント</dt><dd>キャラの項目ごとの点数（0〜1000、初期 500）。1日の終わりにスコアから増減が決まる。</dd>
+    <dt>確定（finalize）</dt><dd>過去の日のスコアからポイントを計算し、キャラに反映すること。<code>DailyFinalizer</code> が、日付が変わって最初のアクセスで行う。</dd>
+    <dt>気分（mood）</dt><dd>総合ポイントから決まるキャラの気分（元気・普通・悲しい・怒り）。</dd>
+    <dt>状態（state）</dt><dd>今のキャラの様子（ふつう・睡眠中・勉強中・空腹）。<code>CharacterStateResolver</code> が決める。</dd>
+    <dt>進化ポイント・段階</dt><dd>記録するたびに増え、休むと減るポイントと、それで決まるキャラの成長段階（0〜5）。<code>EvolutionRules</code>。</dd>
+    <dt>継続日数・倍率</dt><dd>続けて記録した日数と、それで増える進化ポイントの倍率（1.1〜10 倍）。</dd>
+    <dt>集計日（recorded_on）</dt><dd>記録をどの日のものとして数えるか。睡眠は起床した日。</dd>
+    <dt>止め忘れ</dt><dd>睡眠・ワークのタイマーを止め忘れたこと。上限（16 時間・12 時間）で自動終了する（<code>OverdueTimerCloser</code>）。</dd>
+    <dt>game_api</dt><dd>BaseController のクラスメソッド。記録・ホームの API に「前に確定処理、後に状態判定」を追加する。</dd>
+    <dt>GameConfig / game.yml</dt><dd>ゲームの定数の置き場所と、その読み出し口（<a href="db.html#config">7章</a>）。</dd>
+    <dt>スキャン（scan）</dt><dd>食事の写真を AI で解析すること。保存とは別の API（<a href="meal-scan.html">4章</a>）。</dd>
+    <dt>食品成分表（food_compositions）</dt><dd>文部科学省「日本食品標準成分表」の食品ごとの栄養値（100g あたり）。</dd>
+    <dt>PFC</dt><dd>たんぱく質（Protein）・脂質（Fat）・炭水化物（Carbohydrate）。1g あたり 4・9・4 kcal。</dd>
+    <dt>構造化出力（JSON Schema）</dt><dd>AI の答えを決められた形の JSON に限定する OpenAI の機能。</dd>
+    <dt>confidence</dt><dd>AI が答える「本物の食品の写真だ」という確信度（0〜100）。40 未満は拒否、90 未満は注意書き。</dd>
+  </dl>
+</div>

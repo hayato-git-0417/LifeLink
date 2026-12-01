@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エラーの追い方 | LifeLink コード理解資料</title>
+<link rel="stylesheet" href="assets/style.css">
+
+</head>
+<body class="page-debug">
+<aside class="sidebar">
+  <a class="brand" href="index.html"><span class="brand-mark">LL</span><span>LifeLink<br><small>コード理解資料</small></span></a>
+  <nav class="nav"><a href="index.html" class=""><span class="nav-no">0</span>はじめに</a>
+<a href="overview.html" class=""><span class="nav-no">1</span>全体像とフォルダ地図</a>
+<a href="syntax.html" class=""><span class="nav-no">2</span>文法ブリッジ</a>
+<a href="flow.html" class=""><span class="nav-no">3</span>データの流れ（アニメーション）</a>
+<a href="meal-scan.html" class=""><span class="nav-no">4</span>食事AIスキャンのしくみ</a>
+<a href="reading.html" class=""><span class="nav-no">5</span>注釈つきコード精読</a>
+<a href="files.html" class=""><span class="nav-no">6</span>ファイル辞典・API対応表</a>
+<a href="db.html" class=""><span class="nav-no">7</span>DBとゲームの定数</a>
+<a href="debug.html" class="active"><span class="nav-no">8</span>エラーの追い方</a>
+<a href="quiz.html" class=""><span class="nav-no">9</span>練習問題</a>
+<a href="glossary.html" class=""><span class="nav-no">10</span>用語集</a></nav>
+  <div class="sidebar-foot">対象コミット<br><code>af91c32 2026-11-30</code></div>
+</aside>
+<main class="main">
+
+
+<div class="doc">
+  <p class="eyebrow">8. エラーの追い方</p>
+  <h1>エラーが出たとき、どこを見ればよいか</h1>
+  <p class="lead">エラーの原因探しは、<b>「どこに出たか」→「ステータスコード」→「ログ」→「コードの行」</b>の順に絞り込むと速くなります。このページには、画面のエラー文からコードの場所を探す検索も付いています。</p>
+  <nav class="toc" data-auto></nav>
+
+  <h2 id="where">エラーが出る4つの場所</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>① 画面の赤い文字</h4>
+      <p class="small"><code>components/ErrorList.jsx</code> が表示する。中身はほとんど <b>Rails が返した <code>{"errors": [...]}</code></b>。→ 下の<a href="#search">文言検索</a>で場所が分かる。</p>
+    </div>
+    <div class="card">
+      <h4>② ブラウザの開発者ツール（F12）</h4>
+      <p class="small"><b>コンソール</b>：JavaScript のエラー（画面が真っ白になったときはまずここ）。<b>ネットワーク</b>：API ごとの URL・ステータス・送ったデータ・返ってきた JSON。</p>
+    </div>
+    <div class="card">
+      <h4>③ Rails のターミナル（<code>bundle exec rails s</code> の画面）</h4>
+      <p class="small">リクエストごとに、どのコントローラが動き、どんな SQL が走り、何番で終わったかが出る。同じ内容が <code>log/development.log</code> にも残る。</p>
+    </div>
+    <div class="card">
+      <h4>④ Vite のターミナル（<code>npm run dev</code> の画面）</h4>
+      <p class="small">JSX の書き間違い（閉じタグ忘れ・import のファイル名違い）は、ここと画面上の赤いオーバーレイに出る。</p>
+    </div>
+  </div>
+
+  <h2 id="status">ステータスコードで仕分ける</h2>
+  <p>ネットワークタブの「ステータス」、または Rails のログの <code>Completed 422 ...</code> の数字を見ます。</p>
+  <table class="status-grid">
+    <tr><th>番号</th><th>意味</th><th>画面に出る例</th><th>まず見る場所</th></tr>
+    <tr><td>0</td><td>サーバーに届いていない</td><td>サーバーに接続できません。Rails のサーバーが起動しているか確認してください。</td><td>Rails が起動しているか（<code>bundle exec rails s</code>）。<code>vite.config.js</code> の proxy</td></tr>
+    <tr><td>401</td><td>ログインしていない・トークン切れ</td><td>ログインしてください（ログイン画面に戻される）</td><td><code>BaseController</code> の <code>authenticate_user!</code>。localStorage の <code>sotuken_b02.auth</code>。ログイン API 自体の 401 は ID かパスワードの間違い</td></tr>
+    <tr><td>404</td><td>データがない・URL がない</td><td>データが見つかりません</td><td>コントローラの <code>find(...)</code>（他人のデータを <code>current_user.〜.find</code> で探すと 404 になるのは<b>正しい動き</b>）。URL の打ち間違いなら <code>config/routes.rb</code></td></tr>
+    <tr><td>422</td><td>入力が正しくない・処理できない</td><td>○○を入力してください／睡眠中は食事を記録できません など</td><td>エラー文を<a href="#search">検索</a> → モデルの <code>validates</code>・サービスの <code>failure(...)</code>・コントローラの <code>render_errors</code></td></tr>
+    <tr><td>500</td><td>サーバーのプログラムが落ちた（想定外の例外）</td><td>エラーが発生しました（500）</td><td><b>Rails のターミナル</b>の赤い例外とスタックトレース。開発中はネットワークタブの「レスポンス」にも <code>exception</code> と <code>traces</code> が入る</td></tr>
+  </table>
+
+  <h2 id="search">エラー文・画面の文字からコードの場所を探す</h2>
+  <p>画面に出たエラー文や、気になる画面の文字を貼り付けてください。<code>app/</code>・<code>frontend/src/</code>・<code>config/locales/ja.yml</code> の日本語の文字列から探します。<b>数字や名前が入った文も探せます</b>（例：「写真は5MB以下にしてください」→ ja.yml の <code>は%{count}MB以下にしてください</code>）。</p>
+  <input id="textSearch" class="search" type="search" placeholder="例: 睡眠中は食事を記録できません" autocomplete="off">
+  <p class="small">試す：
+    <button type="button" class="btn" data-try="データが見つかりません">データが見つかりません</button>
+    <button type="button" class="btn" data-try="写真は5MB以下にしてください">写真は5MB以下にしてください</button>
+    <button type="button" class="btn" data-try="1分未満のため記録できません">1分未満のため記録できません</button>
+    <button type="button" class="btn" data-try="OpenAI APIの認証に失敗しました">OpenAI APIの認証に失敗しました</button>
+  </p>
+  <p id="textCount" class="result-count"></p>
+  <table class="text-hits"><tbody id="textHits"></tbody></table>
+  <details>
+    <summary>見つからないとき</summary>
+    <ul class="small">
+      <li><b>「○○を入力してください」「○○は〜」のような文</b>：Rails のバリデーションの標準の文です。<code>○○</code> は列名の日本語（ja.yml の <code>activerecord.attributes</code>）、後ろはモデルの <code>validates</code> の種類（presence など）で決まります。モデル（<code>app/models/</code>）の <code>validates :列名</code> を探してください。</li>
+      <li><b>英語のエラー</b>（<code>undefined method ... for nil</code> など）：プログラムのエラーです。Rails のターミナルか、ブラウザのコンソールを見てください（<a href="#trace">スタックトレース</a>）。</li>
+      <li><b>「エラーが発生しました（数字）」</b>：Rails が <code>errors</code> を返さなかったときに <code>api/client.js</code> が作る文です。数字（ステータス）で<a href="#status">仕分け</a>てください。</li>
+      <li>文の一部だけ（10 文字くらい）で探すと見つかりやすくなります。</li>
+    </ul>
+  </details>
+
+  <h2 id="log">Rails のログを読む</h2>
+  <p>Rails のターミナルには、リクエスト1回ごとに次のようなまとまりが出ます（例。値は伏せています）。</p>
+<pre class="cmd"><code>Started POST "/api/v1/sleep_records/finish" for ::1 at 2026-10-20 11:06:50 +0900   ← ① どの URL が来たか
+Processing by Api::V1::SleepRecordsController#finish as JSON                        ← ② どのコントローラ#アクションか
+  User Load (1.0ms)  SELECT `users`.* FROM `users` WHERE `users`.`uid` = '...' LIMIT 1   ← authenticate_user!
+  SleepRecord Load (1.3ms)  SELECT `sleep_records`.* FROM `sleep_records` WHERE ...
+  ↳ app/services/overdue_timer_closer.rb:7:in `block in call'                        ← ③ この SQL を出したコードの行
+  Character Load (0.8ms)  SELECT `characters`.* FROM `characters` WHERE ...
+  ↳ app/services/daily_finalizer.rb:19:in `call'
+  TRANSACTION (0.4ms)  BEGIN
+  SleepRecord Update (1.5ms)  UPDATE `sleep_records` SET `woke_at` = '2026-10-20 02:06:50' ...   ← UTC で保存
+  ↳ app/services/timer_recorder.rb:44:in `finish'
+  TRANSACTION (4.7ms)  COMMIT
+  ...
+Completed 200 OK in 120ms (Views: 0.9ms | ActiveRecord: 25.1ms ...)                 ← ④ 結果のステータス</code></pre>
+  <ol class="steps">
+    <li><b>Started</b> の行で、自分が押したボタンのリクエストを見つける（同時に <code>GET /api/v1/home</code> なども来るので、URL で探す）。</li>
+    <li><b>Processing by</b> で、動いたコントローラとアクションが分かる → <a href="files.html#api">6章の対応表</a>。</li>
+    <li><b><code>↳ ファイル:行</code></b> は、その SQL を出したコードの場所。処理がどこまで進んだかを追える。</li>
+    <li><b>Completed</b> のステータス。422 なら、その直前のログに <code>[MealScanner]</code> のような独自のメッセージが出ていることがある。</li>
+  </ol>
+  <p class="small">ログが多すぎるときは、ターミナルで Enter を何回か押して空行を入れてからボタンを押すと、境目が分かりやすくなります。<code>log/development.log</code> は大きくなるので、<code>bundle exec rails log:clear</code> で空にできます。</p>
+
+  <h2 id="trace">スタックトレースを読む</h2>
+  <p>500 エラーのとき、Rails のターミナルには例外の名前・メッセージと、<b>呼び出しの履歴（スタックトレース）</b>が出ます（例）。</p>
+<pre class="cmd"><code>NoMethodError (undefined method `target_sleep_minutes' for nil):      ← 例外の種類（メッセージ）
+
+app/services/score_calculator.rb:81:in `sleep_score'                    ← ① いちばん上の app/ の行が「落ちた場所」
+app/services/score_calculator.rb:71:in `call'
+app/services/daily_achievement_updater.rb:20:in `block in call'
+app/controllers/api/v1/homes_controller.rb:12:in `show'                 ← ② 下へ行くほど「呼んだ側」</code></pre>
+  <ul>
+    <li><b>上から読んで、最初の <code>app/</code> の行</b>が、自分たちのコードで落ちた場所です。gem（<code>.../gems/...</code>）の行は飛ばしてかまいません。</li>
+    <li><code>undefined method 'xxx' for nil</code> は、<b>nil にメソッドを呼んだ</b>という意味。その行で「何が nil だったか」を考えます（上の例なら <code>@goal</code> が nil。だから実際のコードは <code>@goal&amp;.</code> と書いてある）。</li>
+    <li>JavaScript のエラーは、ブラウザのコンソールに <code>TypeError: Cannot read properties of undefined (reading 'xxx')</code> のように出ます。右端の <code>HomePage.jsx:123</code> をクリックするとその行が開きます。意味は Ruby の nil と同じで、<code>?.</code> を付け忘れていることが多いです。</li>
+  </ul>
+  <div class="callout info"><span class="callout-title">よく出る例外の名前</span>
+    <table>
+      <tr><th>例外</th><th>意味</th><th>結果</th></tr>
+      <tr><td><code>ActiveRecord::RecordNotFound</code></td><td><code>find</code> で見つからない</td><td>404（<code>ApplicationController</code> が受け取る）</td></tr>
+      <tr><td><code>ActionController::ParameterMissing</code></td><td><code>params.require(:meal)</code> の <code>meal</code> がない</td><td>422</td></tr>
+      <tr><td><code>ActiveRecord::RecordInvalid</code></td><td><code>save!</code>・<code>create!</code> のバリデーション失敗</td><td>500（! 付きは例外になる）</td></tr>
+      <tr><td><code>NoMethodError</code></td><td>nil やメソッドのないものに呼んだ</td><td>500</td></tr>
+      <tr><td><code>ActiveRecord::PendingMigrationError</code></td><td>実行していないマイグレーションがある</td><td>500（<a href="#common">下の表</a>）</td></tr>
+    </table>
+  </div>
+
+  <h2 id="tools">調べるための道具</h2>
+  <table>
+    <tr><th>道具</th><th>使い方</th><th>いつ使う</th></tr>
+    <tr><td><code>Rails.logger.info</code></td><td>コードに <code>Rails.logger.info("[調査] goal=#{@goal.inspect}")</code> と書くと、ターミナルに出る</td><td>変数の中身を見たい</td></tr>
+    <tr><td><code>debugger</code>（debug gem）</td><td>止めたい行に <code>debugger</code> と書いてボタンを押すと、Rails のターミナルが止まり、変数名を打つと中身が見られる。<code>next</code>（次の行）・<code>continue</code>（再開）</td><td>1行ずつ追いたい</td></tr>
+    <tr><td><code>bundle exec rails console</code></td><td>Ruby でモデルやサービスを直接動かす（<a href="db.html#look">7章</a>）</td><td>DB の中身・計算結果の確認</td></tr>
+    <tr><td><code>bundle exec rails routes -g meals</code></td><td>URL とコントローラの対応を表示</td><td>404 の原因が URL か調べる</td></tr>
+    <tr><td><code>console.log(...)</code></td><td>JSX の関数の中に書くと、ブラウザのコンソールに出る</td><td>フロントの変数・API の返り値を見たい</td></tr>
+    <tr><td>開発者ツールのネットワークタブ</td><td>API を選び「ペイロード」（送ったもの）と「レスポンス」（返ってきたもの）を見る</td><td>フロントとサーバーのどちらが悪いか切り分ける</td></tr>
+    <tr><td><code>bundle exec rails test</code></td><td>テストを全部実行。ファイルを指定すると一部だけ（<code>... test test/services/score_calculator_test.rb</code>）</td><td>直したあとに壊れていないか確認</td></tr>
+  </table>
+  <p class="small"><code>debugger</code> や <code>console.log</code> は、調べ終わったら必ず消してからコミットしましょう。</p>
+
+  <h2 id="split">フロントとサーバー、どちらが悪い？</h2>
+  <ol class="steps">
+    <li>ネットワークタブでその API を探す。<b>リクエストが出ていない</b> → フロント（ボタンの onClick・<code>api()</code> の呼び方）。</li>
+    <li>リクエストは出ているが、<b>ペイロード（送ったデータ）がおかしい</b> → フロント（FormData・state の値）。</li>
+    <li>送ったデータは正しいのに、<b>ステータスがエラー</b>・<b>レスポンスがおかしい</b> → サーバー（Rails のログを見る）。</li>
+    <li>レスポンスは正しいのに<b>画面がおかしい</b> → フロント（受け取った後の <code>setXxx</code>・JSX）。</li>
+  </ol>
+
+  <h2 id="common">よくあるエラーと直し方</h2>
+  <table>
+    <tr><th>症状</th><th>原因</th><th>直し方</th></tr>
+    <tr><td>Rails で <code>Migrations are pending. To resolve this issue, run: bin/rails db:migrate</code></td><td>新しいマイグレーションを DB に反映していない（git pull のあとによく起きる）</td><td><code>bundle exec rails db:migrate</code>。テストの DB は <code>bundle exec rails db:test:prepare</code></td></tr>
+    <tr><td>Rails が起動しない：<code>Access denied for user 'root'@'localhost'</code></td><td><code>.env</code> の <code>DB_PASSWORD</code> が MySQL のパスワードと違う／<code>.env</code> がない</td><td>LifeLink フォルダに <code>.env</code> を作り、<code>DB_USERNAME</code>・<code>DB_PASSWORD</code> を書く（今のリポジトリには <code>.env.example</code> がないので、項目名は <code>config/database.yml</code> で確認。パスワードは人に見せない・コミットしない）</td></tr>
+    <tr><td>画面すべてで「サーバーに接続できません」</td><td>Rails が起動していない、または 3000 番以外で起動</td><td><code>bundle exec rails s</code> を LifeLink フォルダで実行</td></tr>
+    <tr><td>食事の写真解析だけ「写真の解析に失敗しました」</td><td><code>OPENAI_API_KEY</code> が未設定、タイムアウトなど</td><td>Rails のログの <code>[MealScanner] RuntimeError: ...</code> を見る（<a href="meal-scan.html#errors">4章の表</a>）</td></tr>
+    <tr><td>「OpenAI APIの利用上限…」（429）</td><td>OpenAI のクレジット切れ、または短時間に送りすぎ</td><td>OpenAI の管理画面で残高を確認。時間をおく</td></tr>
+    <tr><td>「睡眠は1分未満のため記録できません…」</td><td>就寝から1分以内に起床を押した（エラーではなく仕様）</td><td>1分以上たってから押す</td></tr>
+    <tr><td>「睡眠中は食事を記録できません」など</td><td>睡眠タイマーが計測中のまま（仕様）</td><td>ホームで起床するか、取り消す</td></tr>
+    <tr><td>ターミナルに <code>VIPS-WARNING</code></td><td>画像の付加情報についての libvips の警告</td><td>処理が成功していれば無視してよい</td></tr>
+    <tr><td>DB を直接見ると時刻が9時間ずれている</td><td>DB は UTC で保存（仕様）</td><td>Rails 経由なら日本時間になる</td></tr>
+    <tr><td>ログイン直後にログイン画面に戻される</td><td>401 が返っている（トークンの保存・送信の問題）</td><td>ネットワークタブで <code>access-token</code> ヘッダーが付いているか。localStorage を消して再ログイン</td></tr>
+  </table>
+
+  <h2 id="case">実例：テストと実装のずれを追う</h2>
+  <p>この資料を作るときに見つかった、実際の「ずれ」です。追い方の練習として読んでください（<b>まだ直していません</b>。チームで確認してください）。</p>
+  <ol class="steps">
+    <li><b>症状（予想）</b>：他人のページ（<code>/users/:id</code>）で、すでにフォローしている人なのに「フォローする」と表示される。相互フォローなのに「記録の詳細を見る」が出ない。</li>
+    <li><b>画面のコードを見る</b>：<code>frontend/src/pages/social/UserPage.jsx</code> は <code>user.is_self</code>・<code>user.following</code>・<code>user.mutual</code> を使っている。</li>
+    <li><b>API の返り値を見る</b>：<code>GET /api/v1/users/:id</code> → <code>users_controller.rb</code> の <code>public_profile_json</code>。返しているのは id・name・icon・フォロー数・character だけで、<b><code>is_self</code>・<code>following</code>・<code>mutual</code>・<code>avatar_url</code>・<code>avatar_selected</code> がない</b>。</li>
+    <li><b>テストを見る</b>：<code>test/integration/social_test.rb</code> の「他人のマイページは公開範囲の項目だけを返す」は、これらのキーがあることを期待している → <b>テストは失敗するはず</b>。</li>
+    <li><b>原因の候補</b>：別のブランチのマージで、返す項目を作る部分が消えた可能性。<code>git log -p app/controllers/api/v1/users_controller.rb</code> で過去の形を確かめる。</li>
+  </ol>
+  <figure class="code"><figcaption><span class="code-file">app/controllers/api/v1/users_controller.rb:93-109</span><a class="vscode" href="vscode://file/@REPO@/app/controllers/api/v1/users_controller.rb:101" title="VS Code でこの行を開く">VS Codeで開く</a></figcaption><pre><code data-lang="ruby" data-start="93" data-hl="101">      def public_profile_json(user)
+        character = user.character
+
+        {
+          id: user.id,
+          name: user.name,
+          icon: user.icon,
+          followers_count: user.passive_follows.count,
+          followings_count: user.active_follows.count,
+          character: character &amp;&amp; {
+            state: character.state,
+            state_label: character.state_label,
+            image_path: character.image_path,
+            mood: character.mood,
+            total_points: character.total_points
+          }
+        }</code></pre></figure>
+  <figure class="code"><figcaption><span class="code-file">test/integration/social_test.rb:47-56</span><a class="vscode" href="vscode://file/@REPO@/test/integration/social_test.rb:54" title="VS Code でこの行を開く">VS Codeで開く</a></figcaption><pre><code data-lang="ruby" data-start="47" data-hl="54">  test &quot;他人のマイページは公開範囲の項目だけを返す&quot; do
+    @bob.active_follows.create!(followed: @alice)
+    @alice.character.update!(state: :hungry, total_points: 640)
+
+    get &quot;/api/v1/users/#{@alice.id}&quot;, headers: auth_headers(@me)
+    assert_response :ok
+    user = json[&quot;user&quot;]
+    assert_equal %w[id name icon avatar_url avatar_selected is_self following mutual followers_count followings_count character].sort, user.keys.sort
+    assert_equal false, user[&quot;is_self&quot;]
+    assert_equal false, user[&quot;following&quot;]</code></pre></figure>
+  <div class="callout warn">
+    <span class="callout-title">確かめるには</span>
+    <p>まず、実行していないマイグレーションを反映してから（<code>bundle exec rails db:migrate</code>）、<code>bundle exec rails test test/integration/social_test.rb</code> を実行します。テストが失敗すれば、このずれが本当にあると確定します。</p>
+  </div>
+
+  <h2 id="flowchart">まとめ：エラーが出たときの手順</h2>
+  <ol class="steps">
+    <li>エラー文をメモする（スクリーンショットでもよい）。</li>
+    <li>F12 → ネットワークタブで、エラーになった API の <b>URL とステータス</b>を見る。</li>
+    <li>ステータスで<a href="#status">仕分け</a>る。422 ならエラー文を<a href="#search">検索</a>。500 なら Rails のターミナルの例外を見る。</li>
+    <li>見つけた行を VS Code で開き、<a href="flow.html">3章のアニメーション</a>でその前後に何が動くかを確かめる。</li>
+    <li>原因が分かったら直し、関係するテストを実行する。</li>
+  </ol>
+</div>
+
+</main>
+<script src="assets/common.js"></script>
+<script src="assets/error-index.js"></script><script src="assets/debug.js"></script>
+</body>
+</html>

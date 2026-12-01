@@ -1,0 +1,284 @@
+<!-- title: 文法ブリッジ -->
+<div class="doc">
+  <p class="eyebrow">2. 文法ブリッジ</p>
+  <h1>このコードで使われている書き方を、知っている言語に置きかえる</h1>
+  <p class="lead">C・Java・基本の Ruby / JavaScript を知っている人が、このコードで<b>つまずきやすい書き方だけ</b>を集めました。例はすべて LifeLink の実際のコードです。最初から全部読む必要はなく、分からない書き方に出会ったときに辞書として使ってください。</p>
+  <nav class="toc" data-auto></nav>
+
+  <h2 id="ruby">Ruby の書き方</h2>
+
+  <div class="syn" id="r-class">
+    <h3>R1. クラスの継承と「1行メソッド」</h3>
+    <p><code>class A &lt; B</code> は Java の <code>class A extends B</code>。<code>def kind = :sleep</code> は Ruby 3 の<b>1行メソッド</b>で、<code>def kind; return :sleep; end</code> と同じです。<code>:sleep</code> は<b>シンボル</b>（名前を表す軽い文字列。C の enum の値のように使う）。</p>
+    <pre data-src="app/controllers/api/v1/sleep_records_controller.rb" data-at="module Api" data-until="end" data-n="14" data-hl="class SleepRecordsController &lt; TimedRecordsController|def kind = :sleep"></pre>
+    <p class="small">親の <code>TimedRecordsController</code> が <code>kind</code> を呼ぶと、子の <code>:sleep</code> が返ります（Java のオーバーライドと同じ）。睡眠とワークで同じ処理を共有するしくみです。</p>
+  </div>
+
+  <div class="syn" id="r-kwargs">
+    <h3>R2. キーワード引数 <code>user:</code> と、省略記法 <code>user:</code></h3>
+    <p><code>def initialize(user:, kind:)</code> は「名前つきで渡す引数」。呼ぶ側は <code>TimerRecorder.new(user: current_user, kind: :sleep)</code> のように名前を書きます。順番を間違えても大丈夫です。<code>@user</code> は<b>インスタンス変数</b>（Java の <code>this.user</code>）。</p>
+    <pre data-src="app/services/timer_recorder.rb" data-at="def initialize(user:, kind:)" data-n="5" data-hl="def initialize(user:, kind:)"></pre>
+    <div class="cmp">
+      <div><h4>Java なら</h4><pre>TimerRecorder(User user, Symbol kind) {
+  this.user = user;
+  this.kind = kind;
+}</pre></div>
+      <div><h4>ハッシュ（Hash）とシンボルのキー</h4><pre>{ user: current_user, kind: :sleep }
+# ↑ { :user => current_user, :kind => :sleep } と同じ
+# JSON にすると {"user": ..., "kind": "sleep"}</pre></div>
+    </div>
+  </div>
+
+  <div class="syn" id="r-service">
+    <h3>R3. サービスクラスの「.call」パターン</h3>
+    <p>このアプリのサービスは、ほぼ全部 <code>XxxService.call(...)</code> で呼びます。<code>def self.call</code> は<b>クラスメソッド</b>（Java の <code>static</code>）で、中で <code>new(...).call</code> して、インスタンスを作ってすぐ実行しています。<code>(...)</code> は「受け取った引数を全部そのまま渡す」。</p>
+    <pre data-src="app/services/goal_updater.rb" data-at="class GoalUpdater" data-n="13" data-hl="def self.call(...) = new(...).call"></pre>
+    <p class="small"><code>Struct.new(:goal, :errors)</code> は「フィールドを2つ持つ小さなクラス」を作る書き方（C の struct に近い）。サービスは結果をこの Result に入れて返し、コントローラは <code>result.success?</code> で成功か調べます。<code>?</code> で終わるメソッドは true/false を返す約束です。</p>
+  </div>
+
+  <div class="syn" id="r-block">
+    <h3>R4. ブロック <code>{ |x| ... }</code> / <code>do |x| ... end</code></h3>
+    <p>ブロックは「メソッドに渡す小さな関数」です。JavaScript の <code>items.map(item =&gt; ...)</code> の <code>item =&gt; ...</code> に当たります。<code>|item|</code> が引数です。</p>
+    <pre data-src="app/services/score_calculator.rb" data-at="# 今日の総合達成度（%）" data-n="13" data-hl="capped(scores.fetch(item)) * weight(item) }.round(1)"></pre>
+    <div class="cmp">
+      <div><h4>JavaScript なら</h4><pre>ITEMS.reduce((sum, item) =&gt;
+  sum + capped(scores[item]) * weight(item), 0)</pre></div>
+      <div><h4>よく出るブロックつきメソッド</h4><pre>each       … 1つずつ繰り返す（for 文）
+map        … 変換した配列を作る
+select     … 条件に合うものだけ残す
+sum / count… 合計・数える
+index_with … 配列 → ハッシュ（キーは要素）</pre></div>
+    </div>
+    <p class="small">メソッドが <code>yield</code> すると、渡されたブロックが実行されます。例：<code>ImageNormalizer.with_upload(photo) do |converted_photo| ... end</code> は、「画像を整えてからブロックを実行し、終わったら一時ファイルを消す」（<a href="meal-scan.html#normalizer">4章</a>）。</p>
+  </div>
+
+  <div class="syn" id="r-nil">
+    <h3>R5. nil の扱い：<code>&amp;.</code>・<code>||=</code>・<code>presence</code>・<code>blank?</code></h3>
+    <p>Ruby の <code>nil</code> は Java の <code>null</code>。nil に対してメソッドを呼ぶとエラー（NoMethodError）になるので、それを避ける書き方がたくさん出てきます。</p>
+    <table>
+      <tr><th>書き方</th><th>意味</th><th>JavaScript なら</th></tr>
+      <tr><td><code>@goal&amp;.target_sleep_minutes</code></td><td>@goal が nil なら nil、そうでなければメソッドを呼ぶ</td><td><code>goal?.targetSleepMinutes</code></td></tr>
+      <tr><td><code>@sleep_minutes ||= 計算</code></td><td>まだ nil（未計算）のときだけ計算して入れる（メモ化）</td><td><code>x ??= 計算</code></td></tr>
+      <tr><td><code>value.blank?</code> / <code>present?</code></td><td>nil・空文字・空配列なら true（present? はその逆）</td><td>—（自分で書く）</td></tr>
+      <tr><td><code>params[:q].presence || "既定値"</code></td><td>空なら nil にして、既定値を使う</td><td><code>q || '既定値'</code></td></tr>
+    </table>
+    <pre data-src="app/services/score_calculator.rb" data-at="def sleep_minutes" data-n="7" data-hl="@sleep_minutes"></pre>
+  </div>
+
+  <div class="syn" id="r-exception">
+    <h3>R6. 例外：<code>raise</code>・<code>rescue</code>・<code>rescue_from</code></h3>
+    <p><code>raise</code> は Java の <code>throw</code>、<code>rescue</code> は <code>catch</code>。<code>rescue_from</code> は「このコントローラ（と子クラス）のどこで起きても、この種類の例外はここで受け取る」という Rails の書き方です。だから各コントローラに try-catch がほとんどありません。</p>
+    <pre data-src="app/controllers/application_controller.rb" data-at="# API のエラーは" data-until="render json: { errors: Array(messages) }, status: status" data-hl="rescue_from ActiveRecord::RecordNotFound do|render json: { errors: Array(messages) }, status: status"></pre>
+    <p class="small">例：<code>current_user.meals.find(999)</code> で見つからない → <code>ActiveRecord::RecordNotFound</code> → ここで受け取って 404「データが見つかりません」。<b>404 が出たら、まず <code>find</code> を探す</b>と覚えておきましょう。</p>
+  </div>
+
+  <h2 id="rails">Rails の書き方</h2>
+
+  <div class="syn" id="rails-routes">
+    <h3>RL1. ルーティング：<code>resources</code>・<code>namespace</code>・<code>collection</code>・<code>member</code></h3>
+    <p><code>resources :meals</code> の1行で、一覧・詳細・作成・更新・削除の5つ（API モードでは new/edit なし）の URL ができます。<code>collection do post :scan end</code> は id のない URL（<code>/meals/scan</code>）、<code>member do ... end</code> は id つき（<code>/users/5/followers</code>）を追加します。</p>
+    <pre data-src="config/routes.rb" data-at="namespace :api, defaults: { format: :json } do" data-n="12" data-hl="namespace :api|namespace :v1|resource :me"></pre>
+    <table>
+      <tr><th>書き方</th><th>できる URL の例</th><th>行き先</th></tr>
+      <tr><td><code>resources :meals</code></td><td>GET /api/v1/meals ・ POST /api/v1/meals ・ PATCH /api/v1/meals/3</td><td><code>MealsController</code> の index / create / update</td></tr>
+      <tr><td><code>resource :goal</code>（単数形）</td><td>GET /api/v1/goal ・ PUT /api/v1/goal（id がない）</td><td><code>GoalsController</code> の show / update</td></tr>
+      <tr><td><code>namespace :api</code> → <code>:v1</code></td><td>URL に /api/v1 が付く</td><td>クラスは <code>Api::V1::〜Controller</code>、ファイルは <code>controllers/api/v1/</code></td></tr>
+    </table>
+    <p class="small">全部の一覧は <code>bundle exec rails routes</code> で見られます。ページ <a href="files.html#api">6. ファイル辞典</a> に「画面 ↔ API ↔ コントローラ」の対応表があります。</p>
+  </div>
+
+  <div class="syn" id="rails-filter">
+    <h3>RL2. <code>before_action</code> / <code>after_action</code> / <code>skip_before_action</code></h3>
+    <p>アクションの<b>前・後に自動で実行する処理</b>の登録です。親クラスで書いたものは子クラスにも効きます。<code>game_api</code> はこのアプリ独自のクラスメソッドで、呼んだコントローラにだけ前後の処理を追加します。</p>
+    <pre data-src="app/controllers/api/v1/base_controller.rb" data-at="before_action :authenticate_user!" data-until="CharacterStateResolver.call(user: current_user)" data-hl="before_action :authenticate_user!|before_action :process_evolution_decay|before_action :prepare_game_state|after_action :resolve_character_state"></pre>
+    <p class="small"><code>unless: -&gt; { ... }</code> の <code>-&gt; { }</code> は<b>ラムダ</b>（その場で作る無名関数）。「GET のときか、エラー（400以上）のときは実行しない」という条件です。<code>skip_before_action :authenticate_user!, only: %i[...]</code> はログインなしで使える API に付けます（<code>goals_controller.rb</code>）。<code>%i[a b]</code> は <code>[:a, :b]</code> の短縮形。</p>
+  </div>
+
+  <div class="syn" id="rails-params">
+    <h3>RL3. Strong Parameters：<code>params.require(:meal).permit(...)</code></h3>
+    <p>送られてきたデータ（<code>params</code>）のうち、<b>受け取ってよい項目だけ</b>を通すしくみです。<code>require(:meal)</code> は「<code>meal</code> というかたまりが必須」、<code>permit(...)</code> は「その中のこの項目だけ許可」。許可していない項目（例：<code>user_id</code>）を送られても無視されるので、他人のデータを書き換えられません。</p>
+    <pre data-src="app/controllers/api/v1/meals_controller.rb" data-at="def meal_params" data-n="7" data-hl="params.require(:meal).permit("></pre>
+    <p class="small">フロントで <code>body.append('meal[content]', ...)</code> と書くと、Rails では <code>params[:meal][:content]</code> になります。<code>meal</code> がないと <code>ActionController::ParameterMissing</code> → 422「必要な項目（meal）がありません」。</p>
+  </div>
+
+  <div class="syn" id="rails-assoc">
+    <h3>RL4. 関連（アソシエーション）：<code>has_many</code>・<code>has_one</code>・<code>belongs_to</code></h3>
+    <p>テーブル同士のつながりを宣言すると、<code>user.meals</code> のように<b>メソッドで関連データを取り出せる</b>ようになります。SQL の JOIN や <code>WHERE user_id = ?</code> を自分で書かなくてよくなります。</p>
+    <pre data-src="app/models/user.rb" data-at="has_one :character, dependent: :destroy" data-n="17" data-hl="has_one :character|has_many :meals|has_many :followings, through: :active_follows, source: :followed"></pre>
+    <div class="cmp">
+      <div><h4>Ruby</h4><pre>current_user.meals.on(date).order(:eaten_at)</pre></div>
+      <div><h4>実行される SQL（だいたい）</h4><pre>SELECT * FROM meals
+WHERE user_id = 1 AND recorded_on = '2026-12-01'
+ORDER BY eaten_at</pre></div>
+    </div>
+    <p class="small"><b>このアプリの大事なルール：</b>他人のデータを読まないように、必ず <code>current_user.meals.find(id)</code> のように <code>current_user</code> から始めます。<code>Meal.find(id)</code> だと他人の食事も取れてしまいます。</p>
+  </div>
+
+  <div class="syn" id="rails-model">
+    <h3>RL5. モデルの宣言：<code>enum</code>・<code>scope</code>・<code>validates</code>・コールバック</h3>
+    <pre data-src="app/models/meal.rb" data-at="enum :meal_type" data-until="scope :between" data-hl="enum :meal_type|before_validation :fill_recorded_on|validate :main_meal_once_per_day|scope :on, -&gt;(date)"></pre>
+    <table>
+      <tr><th>宣言</th><th>意味</th></tr>
+      <tr><td><code>enum :meal_type, { breakfast: 0, ... }</code></td><td>DB には数値（0〜3）で保存し、コードでは名前で扱う。<code>meal.breakfast?</code>・<code>Meal.breakfast</code>（朝食だけ取り出す）が使えるようになる。JSON では "breakfast" という文字列になる。</td></tr>
+      <tr><td><code>validates :eaten_at, presence: true</code></td><td>保存前の入力チェック。だめなら <code>save</code> が false を返し、<code>errors.full_messages</code> にエラー文が入る。</td></tr>
+      <tr><td><code>validate :main_meal_once_per_day</code></td><td>自分で書いたチェック用メソッド（単数形の validate）。中で <code>errors.add</code> する。</td></tr>
+      <tr><td><code>before_validation :fill_recorded_on</code></td><td>コールバック：チェックの直前に自動で呼ばれる。ここでは「食べた日」を計算して入れる。</td></tr>
+      <tr><td><code>scope :on, -&gt;(date) { where(recorded_on: date) }</code></td><td>よく使う検索条件に名前を付ける。<code>Meal.on(today)</code> のように使える。</td></tr>
+    </table>
+  </div>
+
+  <div class="syn" id="rails-query">
+    <h3>RL6. ActiveRecord のクエリ（つなげて書く）</h3>
+    <p>メソッドをつなげると SQL が組み立てられ、<b>実際に使うときに1回だけ</b>実行されます。</p>
+    <pre data-src="app/controllers/api/v1/meals_controller.rb" data-at="meals = current_user.meals" data-nth="2" data-n="5" data-hl="includes(meal_food_items: :food_composition)"></pre>
+    <table>
+      <tr><th>メソッド</th><th>SQL / 意味</th></tr>
+      <tr><td><code>where(a: 1)</code> / <code>where.not(...)</code></td><td><code>WHERE a = 1</code> / <code>WHERE NOT ...</code></td></tr>
+      <tr><td><code>order(:eaten_at)</code></td><td><code>ORDER BY eaten_at</code></td></tr>
+      <tr><td><code>find(id)</code> / <code>find_by(...)</code></td><td>1件取る。find は見つからないと例外（→404）、find_by は nil</td></tr>
+      <tr><td><code>find_or_initialize_by(...)</code></td><td>あれば取る、なければ新しく作る（まだ保存しない）</td></tr>
+      <tr><td><code>exists?</code> / <code>count</code> / <code>sum(:col)</code> / <code>pluck(:col)</code></td><td>あるか / 件数 / 合計 / その列の値だけの配列</td></tr>
+      <tr><td><code>includes(...)</code> / <code>with_attached_photo</code></td><td>関連データをまとめて先に読む（N+1 問題の対策。1件ごとに SQL が飛ばないようにする）</td></tr>
+    </table>
+  </div>
+
+  <div class="syn" id="rails-tx">
+    <h3>RL7. <code>transaction</code> と <code>with_lock</code></h3>
+    <p><code>transaction do ... end</code> の中は「全部成功するか、全部なかったことにするか」。途中で例外が起きたり <code>raise ActiveRecord::Rollback</code> したりすると、その中の保存は取り消されます。<code>with_lock</code> はその行をロックして、<b>同時に2つのリクエストが来ても順番に処理</b>させます（二重登録の防止）。</p>
+    <pre data-src="app/services/meal_food_item_updater.rb" data-at="Meal.transaction do" data-n="15" data-hl="Meal.transaction do|raise ActiveRecord::Rollback"></pre>
+  </div>
+
+  <div class="syn" id="rails-concern">
+    <h3>RL8. Concern（モデルの共通部品）と <code>I18n.t</code></h3>
+    <p><code>module TimedRecord</code> + <code>extend ActiveSupport::Concern</code> は、複数のモデル（SleepRecord と WorkRecord）で共通の処理を部品にしたものです。<code>include TimedRecord</code> したモデルに、<code>included do ... end</code> の中身（関連・バリデーション・scope）が入ります。Java の抽象クラスに近い使い方です。</p>
+    <pre data-src="app/models/sleep_record.rb" data-at="class SleepRecord" data-n="6" data-hl="include TimedRecord|timed_by"></pre>
+    <p><code>I18n.t("api.errors.timer.not_in_progress", model: "睡眠の記録")</code> は、<code>config/locales/ja.yml</code> から文言を取り出し、<code>%{model}</code> の部分を埋めます。<b>エラー文をコードで検索しても見つからないときは ja.yml を探す</b>（<a href="debug.html#search">8章の検索</a>は ja.yml も対象）。</p>
+    <pre data-src="app/services/timer_recorder.rb" data-at="def failure(key)" data-n="3" data-hl="I18n.t("></pre>
+  </div>
+
+  <div class="syn" id="rails-render">
+    <h3>RL9. <code>render json:</code>・<code>status:</code>・<code>head</code></h3>
+    <p>API の返事を作るのはこれだけです。<code>render json: ハッシュ</code> でハッシュが JSON になります。<code>status: :created</code> は 201、<code>:unprocessable_entity</code> は 422、<code>head :no_content</code> は本文なしの 204。<code>render</code> したあと処理を止めたいときは <code>return render ...</code> と書きます。</p>
+    <pre data-src="app/controllers/api/v1/meals_controller.rb" data-at="def create" data-until="status: :created" data-hl="return render_errors(result.errors) unless result.success?|}, status: :created"></pre>
+  </div>
+
+  <h2 id="js">JavaScript の書き方</h2>
+
+  <div class="syn" id="j-module">
+    <h3>J1. <code>import</code> / <code>export</code>（ファイルの分け方）</h3>
+    <p>ファイルごとに部品を分け、<code>export</code> したものを別のファイルで <code>import</code> して使います。<code>export default</code> は「そのファイルの代表」で、<code>import 名前 from</code> で受け取ります（名前は自由）。<code>{ }</code> つきは名前を合わせる必要があります。<code>.module.css</code> を import すると、クラス名のオブジェクト（CSS Modules）が手に入ります。</p>
+    <pre data-src="frontend/src/main.jsx" data-at="import { StrictMode }" data-n="16" data-hl="import App from './App.jsx'|import { AuthProvider } from './auth/AuthContext.jsx'"></pre>
+  </div>
+
+  <div class="syn" id="j-arrow">
+    <h3>J2. アロー関数・テンプレート文字列・<code>async</code> / <code>await</code></h3>
+    <p><code>(a) =&gt; a * 2</code> は無名関数。<code>`/${kind}/${action}`</code> はテンプレート文字列（<code>${ }</code> の中に変数を埋め込む。Ruby の <code>"#{...}"</code>）。<code>await</code> は「サーバーの返事が来るまで待つ」で、<code>async</code> を付けた関数の中だけで使えます。</p>
+    <pre data-src="frontend/src/pages/home/HomePage.jsx" data-at="async function act(kind, action, confirmMessage)" data-n="42" data-hl="async function act(kind, action, confirmMessage)|const data = await api(`/${kind}/${action}`, {|} catch (error) {|} finally {"></pre>
+    <p class="small"><code>try / catch / finally</code> は Java と同じ。<code>finally</code> は成功しても失敗しても必ず実行されるので、「処理中」表示を戻す <code>setBusy(false)</code> を置いています。</p>
+  </div>
+
+  <div class="syn" id="j-destructure">
+    <h3>J3. 分割代入 <code>{ a, b } = obj</code> とスプレッド <code>...</code></h3>
+    <div class="cmp">
+      <div><h4>分割代入</h4><pre>const { user, setUnreadCount } = useAuth()
+// ↓ と同じ
+const auth = useAuth()
+const user = auth.user
+const setUnreadCount = auth.setUnreadCount
+
+const [home, setHome] = useState(null)
+// 配列の0番目と1番目を取り出す</pre></div>
+      <div><h4>スプレッド</h4><pre>{ ...current, ...nextChanges }
+// current の中身をコピーし、
+// nextChanges で上書きした新しいオブジェクト
+
+[...items, newItem]
+// items の末尾に1つ足した新しい配列</pre></div>
+    </div>
+    <p class="small">React では state を直接書き換えず、<b>コピーして新しいものを作る</b>のが決まりです（書き換えると画面が更新されない）。だからスプレッドがたくさん出てきます。</p>
+  </div>
+
+  <div class="syn" id="j-optional">
+    <h3>J4. <code>?.</code>（オプショナルチェーン）と <code>??</code> / <code>||</code></h3>
+    <p><code>a?.b</code> は「a が null / undefined なら undefined、そうでなければ a.b」。<code>a ?? b</code> は「a が null / undefined なら b」。<code>a || b</code> は「a が偽（0・空文字も含む）なら b」。</p>
+    <pre data-src="frontend/src/api/client.js" data-at="if (!response.ok) {" data-n="9" data-hl="unauthorizedHandler?.()|Array.isArray(data?.errors)"></pre>
+  </div>
+
+  <div class="syn" id="j-fetch">
+    <h3>J5. <code>fetch</code> と <code>FormData</code></h3>
+    <p><code>fetch(url, { method, headers, body })</code> がブラウザ標準の HTTP 通信です。このアプリでは画面から直接 fetch せず、必ず <code>api()</code> を通します。写真を送るときは <code>FormData</code>（HTML の form と同じ形式・multipart）を使います。</p>
+    <pre data-src="frontend/src/api/client.js" data-at="export async function api(path" data-until="throw new ApiError(0" data-hl="if (body instanceof FormData) {|response = await fetch("></pre>
+  </div>
+
+  <h2 id="react">React の書き方</h2>
+
+  <div class="syn" id="x-component">
+    <h3>X1. コンポーネント・JSX・props</h3>
+    <p>React の画面は<b>「HTML のようなものを返す関数」</b>（コンポーネント）の組み合わせです。関数名は大文字で始めます。<code>return ( &lt;button ...&gt; )</code> の HTML っぽい部分が <b>JSX</b>。<code>{ }</code> の中には JavaScript の式を書けます。引数の <code>{ userId, following, onChange }</code> が <b>props</b>（親から渡される値）です。</p>
+    <pre data-src="frontend/src/pages/social/FollowButton.jsx" data-at="export default function FollowButton" data-n="26" data-hl="export default function FollowButton({ userId, following, onChange, onError }) {|onClick={toggle}|{following ? 'フォロー中' : 'フォローする'}"></pre>
+    <div class="cmp">
+      <div><h4>JSX と HTML の違い</h4><pre>class       → className
+onclick     → onClick（関数を渡す）
+style="..." → style={{ color: 'red' }}
+{条件 &amp;&amp; &lt;p&gt;…&lt;/p&gt;}  条件が真のときだけ表示
+{list.map(x =&gt; &lt;li key={x.id}&gt;…&lt;/li&gt;)}  繰り返し</pre></div>
+      <div><h4>親での使い方（UserPage.jsx）</h4><pre>&lt;FollowButton
+  userId={user.id}
+  following={user.following}
+  onChange={(data) =&gt; { ... }}
+/&gt;</pre></div>
+    </div>
+  </div>
+
+  <div class="syn" id="x-state">
+    <h3>X2. <code>useState</code>：画面が覚えておく値</h3>
+    <p><code>const [値, 更新関数] = useState(初期値)</code>。<b>更新関数を呼ぶと React が画面を描き直します</b>。普通の変数に代入しても画面は変わりません。</p>
+    <pre data-src="frontend/src/pages/LoginPage.jsx" data-at="export default function LoginPage()" data-n="22" data-hl="const [accountId, setAccountId] = useState('')|setErrors(error.messages)"></pre>
+    <p class="small"><code>onChange={(event) =&gt; setAccountId(event.target.value)}</code>：入力欄に1文字打つたびに state を更新し、その値を <code>value={accountId}</code> で表示する（制御されたコンポーネント）。</p>
+  </div>
+
+  <div class="syn" id="x-effect">
+    <h3>X3. <code>useEffect</code>：表示されたあとに動く処理（API の読み込みなど）</h3>
+    <p><code>useEffect(() =&gt; { 処理 }, [依存する値])</code>。最初の表示のあと1回、そして<b>依存する値が変わったときに</b>もう一度実行されます。<code>return () =&gt; { ... }</code> を書くと、画面を離れるときの後片付け（タイマーの停止など）になります。</p>
+    <pre data-src="frontend/src/pages/home/HomePage.jsx" data-at="useEffect(() =&gt; {" data-nth="2" data-n="18" data-hl="return () =&gt; clearTimeout(timer)|load().catch((error) =&gt; setErrors(error.messages))|}, [load, refreshMe])"></pre>
+  </div>
+
+  <div class="syn" id="x-hooks">
+    <h3>X4. <code>useCallback</code>・<code>useMemo</code>・<code>useRef</code></h3>
+    <table>
+      <tr><th>フック</th><th>役割</th><th>例</th></tr>
+      <tr><td><code>useCallback(fn, [deps])</code></td><td>関数を毎回作り直さず使い回す（useEffect の依存に入れても無限ループにならない）</td><td>HomePage の <code>load</code></td></tr>
+      <tr><td><code>useMemo(() =&gt; 値, [deps])</code></td><td>計算結果を覚えておく</td><td>AuthContext の <code>value</code></td></tr>
+      <tr><td><code>useRef(初期値)</code></td><td>描き直しても消えない入れ物。変えても再描画しない。DOM 要素の参照にも使う</td><td>HomePage の <code>stageRef</code>（前回の進化段階）、MealFormPage の <code>fileInput</code></td></tr>
+    </table>
+  </div>
+
+  <div class="syn" id="x-context">
+    <h3>X5. Context：どの画面からでも使える共有データ</h3>
+    <p>ログイン中のユーザーは、ほとんどの画面が使います。props で何段も渡すのは大変なので、<b>Context</b>（共有の入れ物）に入れ、<code>useAuth()</code> で取り出します。<code>main.jsx</code> で App 全体を <code>&lt;AuthProvider&gt;</code> で包んでいるので、どこでも使えます。</p>
+    <pre data-src="frontend/src/auth/useAuth.js" data-at="// ログイン状態を使う" data-n="10" data-hl="export function useAuth() {"></pre>
+  </div>
+
+  <div class="syn" id="x-router">
+    <h3>X6. React Router：URL と画面</h3>
+    <p><code>&lt;Route path="/meals" element={&lt;MealsPage /&gt;} /&gt;</code> で「この URL ならこの画面」。<code>&lt;Navigate to="/login" /&gt;</code> は表示した瞬間にその URL へ移動、<code>useNavigate()</code> の <code>navigate('/meals')</code> はプログラムから移動。<code>:id</code> は URL の一部を変数として受け取り、画面では <code>useParams()</code> で取り出します。</p>
+    <pre data-src="frontend/src/components/RouteGuards.jsx" data-at="export function RequireUser()" data-until="return &lt;Outlet /&gt;" data-hl="return &lt;Navigate to=&quot;/login&quot; replace state={{ from: location.pathname }} /&gt;|return &lt;Outlet /&gt;"></pre>
+  </div>
+
+  <div class="syn" id="x-promise">
+    <h3>X7. <code>Promise.all</code> / <code>Promise.allSettled</code>：まとめて待つ</h3>
+    <p>API を何本か同時に呼んで、全部終わるのを待つ書き方です。<code>all</code> は1つでも失敗したら全体が失敗、<code>allSettled</code> は失敗があっても全部の結果を待ちます。</p>
+    <pre data-src="frontend/src/pages/details/DetailsPage.jsx" data-at="const [scores, list, taskData] = await Promise.all([" data-n="5" data-hl="await Promise.all(["></pre>
+  </div>
+
+  <h2 id="sql">SQL との対応（まとめ）</h2>
+  <table>
+    <tr><th>やりたいこと</th><th>SQL</th><th>このアプリの Ruby</th></tr>
+    <tr><td>自分の今日の食事</td><td><code>SELECT * FROM meals WHERE user_id=1 AND recorded_on='2026-12-01'</code></td><td><code>current_user.meals.on(today)</code></td></tr>
+    <tr><td>今日の睡眠時間の合計</td><td><code>SELECT SUM(duration_minutes) FROM sleep_records WHERE ... AND woke_at IS NOT NULL</code></td><td><code>@user.sleep_records.finished.where(recorded_on: @date).sum(:duration_minutes)</code></td></tr>
+    <tr><td>計測中の記録があるか</td><td><code>SELECT 1 FROM sleep_records WHERE user_id=1 AND woke_at IS NULL LIMIT 1</code></td><td><code>current_user.sleep_records.in_progress.exists?</code></td></tr>
+    <tr><td>名前の部分一致検索</td><td><code>WHERE name LIKE '%たろ%'</code></td><td><code>User.where("name LIKE :query", query: "%#{escaped_query}%")</code></td></tr>
+    <tr><td>1件追加</td><td><code>INSERT INTO follows ...</code></td><td><code>current_user.active_follows.create!(followed: user)</code></td></tr>
+  </table>
+  <p class="small">実際に実行された SQL は、Rails のターミナル（<code>log/development.log</code>）に全部出ています。分からないクエリがあったら、ログで SQL を見るのが一番早いです（<a href="debug.html#log">8章</a>）。</p>
+</div>

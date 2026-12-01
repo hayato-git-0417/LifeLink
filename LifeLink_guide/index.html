@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>はじめに | LifeLink コード理解資料</title>
+<link rel="stylesheet" href="assets/style.css">
+
+</head>
+<body class="page-index">
+<aside class="sidebar">
+  <a class="brand" href="index.html"><span class="brand-mark">LL</span><span>LifeLink<br><small>コード理解資料</small></span></a>
+  <nav class="nav"><a href="index.html" class="active"><span class="nav-no">0</span>はじめに</a>
+<a href="overview.html" class=""><span class="nav-no">1</span>全体像とフォルダ地図</a>
+<a href="syntax.html" class=""><span class="nav-no">2</span>文法ブリッジ</a>
+<a href="flow.html" class=""><span class="nav-no">3</span>データの流れ（アニメーション）</a>
+<a href="meal-scan.html" class=""><span class="nav-no">4</span>食事AIスキャンのしくみ</a>
+<a href="reading.html" class=""><span class="nav-no">5</span>注釈つきコード精読</a>
+<a href="files.html" class=""><span class="nav-no">6</span>ファイル辞典・API対応表</a>
+<a href="db.html" class=""><span class="nav-no">7</span>DBとゲームの定数</a>
+<a href="debug.html" class=""><span class="nav-no">8</span>エラーの追い方</a>
+<a href="quiz.html" class=""><span class="nav-no">9</span>練習問題</a>
+<a href="glossary.html" class=""><span class="nav-no">10</span>用語集</a></nav>
+  <div class="sidebar-foot">対象コミット<br><code>af91c32 2026-11-30</code></div>
+</aside>
+<main class="main">
+
+<div class="doc">
+  <p class="eyebrow">LifeLink コード理解資料</p>
+  <h1>AI が書いたコードを、自分で読めるようになるために</h1>
+  <p class="lead">LifeLink（生活リズム改善ゲーム）のコードは、すべて AI が書きました。この資料は、開発者が<b>コードの全体像と細部を自分の言葉で説明できる状態</b>になることを目指しています。C・Ruby・JavaScript・Java・SQL の基本文法と、<code>rails new</code> で簡単なアプリを作った経験があることを前提にしています。</p>
+
+  <h2 id="goals">この資料で目指す4つの状態</h2>
+  <div class="grid-2">
+    <div class="card goal-card">
+      <h3><span class="num">A.</span> エラーが出たとき、どこで出ているか分かる</h3>
+      <p class="small">画面のエラー文から、それを出しているファイルと行を探せる。ステータスコード（401 / 404 / 422 / 500）から、見るべき場所が分かる。</p>
+      <p><a href="debug.html">8. エラーの追い方</a>（文言の検索つき）／ <a href="flow.html">3. データの流れ</a> の「エラーが出たら」</p>
+    </div>
+    <div class="card goal-card">
+      <h3><span class="num">B.</span> 大まかな流れと、細かな流れが分かる</h3>
+      <p class="small">ボタンを押してから画面が変わるまでに、どのファイルがどの順に動くかを、MVC の粒度でもファイルの粒度でも説明できる。</p>
+      <p><a href="overview.html">1. 全体像</a> → <a href="flow.html">3. データの流れ（アニメーション・3段階）</a> → <a href="meal-scan.html">4. 食事AIスキャン</a></p>
+    </div>
+    <div class="card goal-card">
+      <h3><span class="num">C.</span> 基本的な文法が分かる</h3>
+      <p class="small">Rails の「おまじない」（before_action・scope・enum など）と、React・モダンな JavaScript の書き方を、C や Java と比べて理解する。</p>
+      <p><a href="syntax.html">2. 文法ブリッジ</a> ／ <a href="glossary.html">10. 用語集</a></p>
+    </div>
+    <div class="card goal-card">
+      <h3><span class="num">D.</span> 一部のコードを見て、何をしているか分かる</h3>
+      <p class="small">知らないファイルを開いても、「これはどの層の、何のためのコードか」を判断し、1行ずつ読める。</p>
+      <p><a href="reading.html">5. 注釈つきコード精読</a> ／ <a href="files.html">6. ファイル辞典</a> ／ <a href="quiz.html">9. 練習問題</a></p>
+    </div>
+  </div>
+
+  <h2 id="order">おすすめの読み順</h2>
+  <ol class="steps">
+    <li><b>全体像をつかむ（30分）</b> — <a href="overview.html">1. 全体像とフォルダ地図</a>を読み、「React と Rails が別々に動いて、JSON でやりとりしている」ことを理解する。</li>
+    <li><b>アニメーションを段階1で全部見る（20分）</b> — <a href="flow.html">3. データの流れ</a>で6つのボタンを段階1（MVC）で再生する。全部同じ形だと気づければ OK。</li>
+    <li><b>分からない書き方を調べる（必要なときに）</b> — <a href="syntax.html">2. 文法ブリッジ</a>。最初から全部読まなくてよい。</li>
+    <li><b>段階2・3で1つずつ深く追う（1シナリオ 20〜40分）</b> — 「フォローする」→「ログイン」→「ホームを開く」→「起床」の順がおすすめ。「1ステップずつ止める」にして、図の下の説明欄のコードを読む。</li>
+    <li><b>重要機能を読む</b> — <a href="meal-scan.html">4. 食事AIスキャンのしくみ</a>、<a href="db.html">7. DBとゲームの定数</a>（スコアやポイントの計算式）。</li>
+    <li><b>理解度を確かめる</b> — <a href="quiz.html">9. 練習問題</a>。答えられなかった問題の関連ページに戻る。</li>
+  </ol>
+
+  <h2 id="howto">この資料の使い方</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h4>コードはすべて実物</h4>
+      <p class="small">資料に出てくるコードは、LifeLink の実際のファイルから自動で切り出しています。見出しの <code>ファイル名:行番号</code> は、そのまま VS Code で開けます。</p>
+    </div>
+    <div class="card">
+      <h4>「VS Codeで開く」ボタン</h4>
+      <p class="small">コードの右上のボタンを押すと、VS Code がそのファイルのその行を開きます（初回はブラウザが「VS Code を開きますか？」と確認します）。</p>
+    </div>
+    <div class="card">
+      <h4>黄色い行 ＝ 注目する行</h4>
+      <p class="small">コードの中で背景が黄色い行が、その説明で特に見てほしい行です。</p>
+    </div>
+  </div>
+
+  <h2 id="update">コードが変わったら</h2>
+  <p>この資料は <b>コミット <code>af91c32 2026-11-30</code></b> の時点のコードを元にしています。LifeLink のコードを変更したら、次のコマンドで資料を作り直せます（Node.js が必要。LifeLink フォルダの中の LifeLink_guide フォルダで実行）。</p>
+  <pre class="cmd"><code>cd LifeLink_guide        # LifeLink フォルダ（リポジトリ）から
+node _build/build.cjs</code></pre>
+  <p class="small">「VS Codeで開く」のリンクは、ページを開いた場所から LifeLink フォルダの位置を計算するので、各自の PC のどこに clone しても使えます（<code>index.html</code> をファイルとして開いたとき）。</p>
+  <p>コードの場所は「行番号」ではなく「その行に書かれている文字列」で指定しているので、多少コードが変わっても自動で追従します。文字列が見つからなくなったときは、ビルドが「要確認」として、資料のどこを直せばよいかを表示します。</p>
+  <table>
+    <tr><th>フォルダ・ファイル</th><th>中身</th></tr>
+    <tr><td><code>*.html</code></td><td>ブラウザで開くページ（ビルドで生成。直接編集しない）</td></tr>
+    <tr><td><code>_build/pages/*.html</code></td><td>各ページの本文（文章を直すときはここ）</td></tr>
+    <tr><td><code>_build/flows.cjs</code></td><td>データの流れアニメーションのシナリオ（ステップ・説明・コードの位置）</td></tr>
+    <tr><td><code>_build/files-meta.cjs</code></td><td>ファイル辞典の分類と説明</td></tr>
+    <tr><td><code>_build/build.cjs</code></td><td>ビルドスクリプト</td></tr>
+    <tr><td><code>assets/</code></td><td>見た目（CSS）・動き（JS）と、ビルドで作るデータ</td></tr>
+  </table>
+
+  <div class="callout info">
+    <span class="callout-title">AI が書いたコードを読むときのコツ</span>
+    <ul>
+      <li><b>コメントを信じすぎない。</b>このコードはコメントが丁寧ですが、コードを直したときにコメントが古いまま残ることがあります。例：<code>meal.rb</code> のコメント「今回は手入力だけ」は、今は AI スキャンがあるので古い説明です。</li>
+      <li><b>使われていないコードがある。</b>例：<code>app/services/meal_scanner/</code> の LogMeal・DeepL・Gemini は、OpenAI に切り替える前の古い実装です（<a href="meal-scan.html#old">4章</a>）。</li>
+      <li><b>テストは「正しい動き」の仕様書。</b><code>test/</code> のテスト名は日本語で書かれているので、「このクラスは何をすべきか」を知る近道です。</li>
+    </ul>
+  </div>
+</div>
+
+</main>
+<script src="assets/common.js"></script>
+
+</body>
+</html>
