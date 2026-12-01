@@ -49,6 +49,10 @@ select     … 条件に合うものだけ残す
 sum / count… 合計・数える
 index_with … 配列 → ハッシュ（キーは要素）</pre></div>
     </div>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">ブロックつきメソッドで、配列がどう変わるか</span><span class="viz-sub">メソッドを切り替えると、同じ ITEMS（睡眠・食事・運動・ワーク）から何ができるかが変わります。</span></figcaption>
+      <div data-viz="syn-blocks"></div>
+    </figure>
     <p class="small">メソッドが <code>yield</code> すると、渡されたブロックが実行されます。例：<code>ImageNormalizer.with_upload(photo) do |converted_photo| ... end</code> は、「画像を整えてからブロックを実行し、終わったら一時ファイルを消す」（<a href="meal-scan.html#normalizer">4章</a>）。</p>
   </div>
 
@@ -63,6 +67,10 @@ index_with … 配列 → ハッシュ（キーは要素）</pre></div>
       <tr><td><code>params[:q].presence || "既定値"</code></td><td>空なら nil にして、既定値を使う</td><td><code>q || '既定値'</code></td></tr>
     </table>
     <pre data-src="app/services/score_calculator.rb" data-at="def sleep_minutes" data-n="7" data-hl="@sleep_minutes"></pre>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">nil のとき、どちらに進むか</span><span class="viz-sub">左は &.（nil なら呼ばない）、右は ||=（まだ nil のときだけ計算する）。切り替えて通る道を見てください。</span></figcaption>
+      <div data-viz="syn-nil"></div>
+    </figure>
   </div>
 
   <div class="syn" id="r-exception">
@@ -84,6 +92,10 @@ index_with … 配列 → ハッシュ（キーは要素）</pre></div>
       <tr><td><code>resource :goal</code>（単数形）</td><td>GET /api/v1/goal ・ PUT /api/v1/goal（id がない）</td><td><code>GoalsController</code> の show / update</td></tr>
       <tr><td><code>namespace :api</code> → <code>:v1</code></td><td>URL に /api/v1 が付く</td><td>クラスは <code>Api::V1::〜Controller</code>、ファイルは <code>controllers/api/v1/</code></td></tr>
     </table>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">resources の1行から、何本の URL ができるか</span><span class="viz-sub">routes.rb の meals の部分と、bundle exec rails routes の結果を並べたもの。箱にマウスを乗せると、どのアクションに行くかをたどれます。</span></figcaption>
+      <div data-viz="syn-routes"></div>
+    </figure>
     <p class="small">全部の一覧は <code>bundle exec rails routes</code> で見られます。ページ <a href="files.html#api">6. ファイル辞典</a> に「画面 ↔ API ↔ コントローラ」の対応表があります。</p>
   </div>
 
@@ -91,6 +103,10 @@ index_with … 配列 → ハッシュ（キーは要素）</pre></div>
     <h3>RL2. <code>before_action</code> / <code>after_action</code> / <code>skip_before_action</code></h3>
     <p>アクションの<b>前・後に自動で実行する処理</b>の登録です。親クラスで書いたものは子クラスにも効きます。<code>game_api</code> はこのアプリ独自のクラスメソッドで、呼んだコントローラにだけ前後の処理を追加します。</p>
     <pre data-src="app/controllers/api/v1/base_controller.rb" data-at="before_action :authenticate_user!" data-until="CharacterStateResolver.call(user: current_user)" data-hl="before_action :authenticate_user!|before_action :process_evolution_decay|before_action :prepare_game_state|after_action :resolve_character_state"></pre>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">リクエストが来てから、どの順で何が動くか</span><span class="viz-sub">呼ぶ API と状況を変えると、before_action のどこで止まるか、after_action が動くかが変わります。404・401・422 がどこで返るかの見当にも使えます。</span></figcaption>
+      <div data-viz="syn-filters"></div>
+    </figure>
     <p class="small"><code>unless: -&gt; { ... }</code> の <code>-&gt; { }</code> は<b>ラムダ</b>（その場で作る無名関数）。「GET のときか、エラー（400以上）のときは実行しない」という条件です。<code>skip_before_action :authenticate_user!, only: %i[...]</code> はログインなしで使える API に付けます（<code>goals_controller.rb</code>）。<code>%i[a b]</code> は <code>[:a, :b]</code> の短縮形。</p>
   </div>
 
@@ -241,6 +257,10 @@ style="..." → style={{ color: 'red' }}
     <h3>X3. <code>useEffect</code>：表示されたあとに動く処理（API の読み込みなど）</h3>
     <p><code>useEffect(() =&gt; { 処理 }, [依存する値])</code>。最初の表示のあと1回、そして<b>依存する値が変わったときに</b>もう一度実行されます。<code>return () =&gt; { ... }</code> を書くと、画面を離れるときの後片付け（タイマーの停止など）になります。</p>
     <pre data-src="frontend/src/pages/home/HomePage.jsx" data-at="useEffect(() =&gt; {" data-nth="2" data-n="18" data-hl="return () =&gt; clearTimeout(timer)|load().catch((error) =&gt; setErrors(error.messages))|}, [load, refreshMe])"></pre>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">描画と useEffect の順番（ホーム画面）</span><span class="viz-sub">「次へ」で1段ずつ進みます。丸をクリックしてもその段に飛べます。useCallback を外した「もしも」に切り替えると、無限ループになる理由が分かります。</span></figcaption>
+      <div data-viz="syn-effect"></div>
+    </figure>
   </div>
 
   <div class="syn" id="x-hooks">
@@ -257,6 +277,10 @@ style="..." → style={{ color: 'red' }}
     <h3>X5. Context：どの画面からでも使える共有データ</h3>
     <p>ログイン中のユーザーは、ほとんどの画面が使います。props で何段も渡すのは大変なので、<b>Context</b>（共有の入れ物）に入れ、<code>useAuth()</code> で取り出します。<code>main.jsx</code> で App 全体を <code>&lt;AuthProvider&gt;</code> で包んでいるので、どこでも使えます。</p>
     <pre data-src="frontend/src/auth/useAuth.js" data-at="// ログイン状態を使う" data-n="10" data-hl="export function useAuth() {"></pre>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">Context の木：どこから useAuth() で読めるか</span><span class="viz-sub">AuthProvider の内側にある部品なら、どこからでも同じログイン情報を読めます。箱にマウスを乗せるとつながりが濃くなります。</span></figcaption>
+      <div data-viz="syn-context"></div>
+    </figure>
   </div>
 
   <div class="syn" id="x-router">

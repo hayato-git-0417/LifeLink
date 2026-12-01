@@ -22,7 +22,7 @@
 <a href="debug.html" class=""><span class="nav-no">8</span>エラーの追い方</a>
 <a href="quiz.html" class=""><span class="nav-no">9</span>練習問題</a>
 <a href="glossary.html" class=""><span class="nav-no">10</span>用語集</a></nav>
-  <div class="sidebar-foot">対象コミット<br><code>463774b 2026-12-01</code></div>
+  <div class="sidebar-foot">対象コミット<br><code>c52ab6e 2026-12-01</code></div>
 </aside>
 <main class="main">
 
@@ -113,6 +113,10 @@ select     … 条件に合うものだけ残す
 sum / count… 合計・数える
 index_with … 配列 → ハッシュ（キーは要素）</pre></div>
     </div>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">ブロックつきメソッドで、配列がどう変わるか</span><span class="viz-sub">メソッドを切り替えると、同じ ITEMS（睡眠・食事・運動・ワーク）から何ができるかが変わります。</span></figcaption>
+      <div data-viz="syn-blocks"></div>
+    </figure>
     <p class="small">メソッドが <code>yield</code> すると、渡されたブロックが実行されます。例：<code>ImageNormalizer.with_upload(photo) do |converted_photo| ... end</code> は、「画像を整えてからブロックを実行し、終わったら一時ファイルを消す」（<a href="meal-scan.html#normalizer">4章</a>）。</p>
   </div>
 
@@ -133,6 +137,10 @@ index_with … 配列 → ハッシュ（キーは要素）</pre></div>
   def work_minutes
     @work_minutes ||= @user.work_records.finished.where(recorded_on: @date).sum(:duration_minutes)
   end</code></pre></figure>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">nil のとき、どちらに進むか</span><span class="viz-sub">左は &.（nil なら呼ばない）、右は ||=（まだ nil のときだけ計算する）。切り替えて通る道を見てください。</span></figcaption>
+      <div data-viz="syn-nil"></div>
+    </figure>
   </div>
 
   <div class="syn" id="r-exception">
@@ -177,6 +185,10 @@ index_with … 配列 → ハッシュ（キーは要素）</pre></div>
       <tr><td><code>resource :goal</code>（単数形）</td><td>GET /api/v1/goal ・ PUT /api/v1/goal（id がない）</td><td><code>GoalsController</code> の show / update</td></tr>
       <tr><td><code>namespace :api</code> → <code>:v1</code></td><td>URL に /api/v1 が付く</td><td>クラスは <code>Api::V1::〜Controller</code>、ファイルは <code>controllers/api/v1/</code></td></tr>
     </table>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">resources の1行から、何本の URL ができるか</span><span class="viz-sub">routes.rb の meals の部分と、bundle exec rails routes の結果を並べたもの。箱にマウスを乗せると、どのアクションに行くかをたどれます。</span></figcaption>
+      <div data-viz="syn-routes"></div>
+    </figure>
     <p class="small">全部の一覧は <code>bundle exec rails routes</code> で見られます。ページ <a href="files.html#api">6. ファイル辞典</a> に「画面 ↔ API ↔ コントローラ」の対応表があります。</p>
   </div>
 
@@ -211,6 +223,10 @@ index_with … 配列 → ハッシュ（キーは要素）</pre></div>
 
       def resolve_character_state
         CharacterStateResolver.call(user: current_user)</code></pre></figure>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">リクエストが来てから、どの順で何が動くか</span><span class="viz-sub">呼ぶ API と状況を変えると、before_action のどこで止まるか、after_action が動くかが変わります。404・401・422 がどこで返るかの見当にも使えます。</span></figcaption>
+      <div data-viz="syn-filters"></div>
+    </figure>
     <p class="small"><code>unless: -&gt; { ... }</code> の <code>-&gt; { }</code> は<b>ラムダ</b>（その場で作る無名関数）。「GET のときか、エラー（400以上）のときは実行しない」という条件です。<code>skip_before_action :authenticate_user!, only: %i[...]</code> はログインなしで使える API に付けます（<code>goals_controller.rb</code>）。<code>%i[a b]</code> は <code>[:a, :b]</code> の短縮形。</p>
   </div>
 
@@ -578,6 +594,10 @@ style="..." → style={{ color: 'red' }}
     // ホームに戻るたび最新の値に更新する
     refreshMe().catch(() =&gt; {})
   }, [load, refreshMe])</code></pre></figure>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">描画と useEffect の順番（ホーム画面）</span><span class="viz-sub">「次へ」で1段ずつ進みます。丸をクリックしてもその段に飛べます。useCallback を外した「もしも」に切り替えると、無限ループになる理由が分かります。</span></figcaption>
+      <div data-viz="syn-effect"></div>
+    </figure>
   </div>
 
   <div class="syn" id="x-hooks">
@@ -603,6 +623,10 @@ export function useAuth() {
   if (!context) throw new Error('useAuth は AuthProvider の中で使う')
   return context
 }</code></pre></figure>
+    <figure class="viz-fig">
+      <figcaption><span class="viz-title">Context の木：どこから useAuth() で読めるか</span><span class="viz-sub">AuthProvider の内側にある部品なら、どこからでも同じログイン情報を読めます。箱にマウスを乗せるとつながりが濃くなります。</span></figcaption>
+      <div data-viz="syn-context"></div>
+    </figure>
   </div>
 
   <div class="syn" id="x-router">
@@ -647,6 +671,6 @@ export function useAuth() {
 <script src="assets/viz-data.js"></script>
 <script src="assets/viz.js"></script>
 
-
+<script src="assets/viz-syntax.js"></script>
 </body>
 </html>
