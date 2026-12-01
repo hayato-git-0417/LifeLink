@@ -175,3 +175,10 @@ details.viz-table summary { font-size: 12.5px; font-weight: 400; color: #666666;
 .viz-chip-key { color: #666666; }
 .viz-chip b { font-variant-numeric: tabular-nums; }
 .viz-big { font-size: 22px; }
+
+/* 5章：読み方 */
+.viz-act-table td { vertical-align: middle; }
+.viz-act-table td.num { color: #666666; width: 2em; }
+.viz-act-table td.changed { background: #fff8e6; }
+.viz-net { font-family: var(--mono); font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #eef4fd; color: #1757ac; }
+.viz-net.ng { background: #fdf0f0; color: #b4232a; }
