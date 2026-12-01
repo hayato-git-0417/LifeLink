@@ -6,48 +6,12 @@
   <nav class="toc" data-auto></nav>
 
   <h2 id="er">テーブルのつながり（ER 図）</h2>
-  <p>ほぼすべてのテーブルが <code>user_id</code> で <b>users</b> につながっています。線は「外部キーでつながっている」ことを表します。</p>
-  <div class="diagram">
-    <svg viewBox="0 0 1000 540" role="img" aria-label="テーブルのつながり">
-      <g stroke="#a8a29e" stroke-width="1.6" fill="none">
-        <path d="M500,264 L107,43"/><path d="M500,264 L302,43"/><path d="M500,264 L497,43"/><path d="M500,264 L692,43"/><path d="M500,264 L887,43"/>
-        <path d="M500,264 L107,163"/><path d="M500,264 L887,163"/>
-        <path d="M500,264 L497,403"/><path d="M500,264 L692,403"/>
-        <path d="M496,268 L298,407"/><path d="M504,262 L306,399"/>
-        <path d="M107,163 L107,283"/><path d="M60,163 L60,403"/>
-        <path d="M887,163 L887,283"/>
-        <path d="M497,403 L692,503"/><path d="M692,503 L887,503"/>
-        <path d="M497,403 L302,503" stroke-dasharray="5 4"/>
-      </g>
-      <g font-size="12">
-        <!-- users -->
-        <rect x="380" y="236" width="240" height="56" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
-        <text x="500" y="260" text-anchor="middle" font-weight="700" font-size="15" font-family="Consolas, monospace">users</text>
-        <text x="500" y="280" text-anchor="middle" fill="#57534e">ユーザー（ログイン・プロフィール）</text>
-      </g>
-      <g font-size="11.5">
-        <g><rect x="20" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#2563eb"/><text x="107" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">goals</text><text x="107" y="56" text-anchor="middle" fill="#57534e">目標（1人1行）</text></g>
-        <g><rect x="215" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#7c3aed"/><text x="302" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">daily_achievements</text><text x="302" y="56" text-anchor="middle" fill="#57534e">日ごとのスコア・ポイント</text></g>
-        <g><rect x="410" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="497" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">sleep_records</text><text x="497" y="56" text-anchor="middle" fill="#57534e">睡眠の記録</text></g>
-        <g><rect x="605" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="692" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">work_records</text><text x="692" y="56" text-anchor="middle" fill="#57534e">ワークの記録</text></g>
-        <g><rect x="800" y="20" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="887" y="39" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">exercise_records</text><text x="887" y="56" text-anchor="middle" fill="#57534e">運動の時間の記録</text></g>
-        <g><rect x="20" y="140" width="175" height="46" rx="8" fill="#fff" stroke="#ea580c"/><text x="107" y="159" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">characters</text><text x="107" y="176" text-anchor="middle" fill="#57534e">キャラ（1人1匹）・ポイント</text></g>
-        <g><rect x="800" y="140" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="887" y="159" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">exercise_tasks</text><text x="887" y="176" text-anchor="middle" fill="#57534e">運動タスク（目標）</text></g>
-        <g><rect x="20" y="260" width="175" height="46" rx="8" fill="#fff" stroke="#ea580c"/><text x="107" y="279" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">character_state_logs</text><text x="107" y="296" text-anchor="middle" fill="#57534e">状態の履歴</text></g>
-        <g><rect x="800" y="260" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="887" y="279" text-anchor="middle" font-weight="700" font-family="Consolas, monospace" font-size="10.5">exercise_task_completions</text><text x="887" y="296" text-anchor="middle" fill="#57534e">タスクのチェック（日ごと）</text></g>
-        <g><rect x="20" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#ea580c"/><text x="107" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">evolution_point_logs</text><text x="107" y="416" text-anchor="middle" fill="#57534e">進化ポイントの増減履歴</text></g>
-        <g><rect x="215" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#0891b2"/><text x="302" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">follows</text><text x="302" y="416" text-anchor="middle" fill="#57534e">誰が誰をフォロー（2本）</text></g>
-        <g><rect x="410" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="497" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">meals</text><text x="497" y="416" text-anchor="middle" fill="#57534e">食事の記録</text></g>
-        <g><rect x="605" y="380" width="175" height="46" rx="8" fill="#fff" stroke="#0891b2"/><text x="692" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">notifications</text><text x="692" y="416" text-anchor="middle" fill="#57534e">通知</text></g>
-        <g><rect x="800" y="380" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a8a29e" stroke-dasharray="4 3"/><text x="887" y="399" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">nutrition_standards</text><text x="887" y="416" text-anchor="middle" fill="#57534e">年齢・性別ごとの栄養基準</text></g>
-        <g><rect x="215" y="480" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a16207"/><text x="302" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace" font-size="10.5">active_storage_*</text><text x="302" y="516" text-anchor="middle" fill="#57534e">写真（meals.photo）</text></g>
-        <g><rect x="410" y="480" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a8a29e" stroke-dasharray="4 3"/><text x="497" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace" font-size="10.5">character_animations</text><text x="497" y="516" text-anchor="middle" fill="#57534e">状態ごとの GIF（単独）</text></g>
-        <g><rect x="605" y="480" width="175" height="46" rx="8" fill="#fff" stroke="#16a34a"/><text x="692" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">meal_food_items</text><text x="692" y="516" text-anchor="middle" fill="#57534e">食事に含まれる食品と量</text></g>
-        <g><rect x="800" y="480" width="175" height="46" rx="8" fill="#fafaf9" stroke="#a16207"/><text x="887" y="499" text-anchor="middle" font-weight="700" font-family="Consolas, monospace">food_compositions</text><text x="887" y="516" text-anchor="middle" fill="#57534e">食品成分表（マスタ）</text></g>
-      </g>
-    </svg>
-  </div>
-  <p class="small">点線の枠は users とつながっていない「マスタ」（基準の表）です。どちらも <code>bundle exec rails db:seed</code>（<code>db/seeds.rb</code>）で入ります。<code>food_compositions</code> は <code>db/data/food_composition_2020.csv</code> を <code>FoodCompositionImporter</code> が読み込みます。</p>
+  <p>ほぼすべてのテーブルが <code>user_id</code> で <b>users</b> につながっています。線は「外部キーでつながっている」ことを表します（点線は Active Storage の添付ファイル）。</p>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">テーブルのつながり（クリックで列の一覧）</span><span class="viz-sub">箱をクリックすると、下にそのテーブルの列・型・enum の数字・つながり先が出ます。マウスを乗せると、つながっている線だけが濃くなります。列は db/schema.rb から自動で読んでいます。</span></figcaption>
+    <div data-viz="db-er"></div>
+  </figure>
+  <p class="small">茶色の箱は users とつながっていない「マスタ」（基準の表）とファイルです。どちらも <code>bundle exec rails db:seed</code>（<code>db/seeds.rb</code>）で入ります。<code>food_compositions</code> は <code>db/data/food_composition_2020.csv</code> を <code>FoodCompositionImporter</code> が読み込みます。</p>
 
   <h2 id="tables">テーブル一覧</h2>
   <table>
@@ -88,6 +52,11 @@
   <p class="small">例外：食事 AI スキャンのしきい値（40・90）は <code>openai_meal_scanner.rb</code> の定数です（<a href="meal-scan.html#consts">4章</a>）。</p>
 
   <h2 id="formulas">計算式のまとめ</h2>
+  <p>まず計算機で動かしてみて、そのあと式を読むと分かりやすいです。スライダーを動かすと、<b>スコア → 総合達成度 → ポイントの増減 → 気分</b> が順に計算し直されます。式は <code>app/services/score_calculator.rb</code> と同じで、数字は <code>config/game.yml</code> から読んでいます。</p>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">スコアとポイントの計算機</span><span class="viz-sub">1日分の記録を入れると、日付が変わったときに何ポイント増えるか・減るか、キャラの気分がどうなるかが分かります。</span></figcaption>
+    <div data-viz="db-calc"></div>
+  </figure>
   <h3>1. 毎日のスコア（ScoreCalculator）</h3>
   <table>
     <tr><th>項目</th><th>式</th><th>上限</th></tr>
@@ -96,6 +65,10 @@
     <tr><td>運動</td><td>その日にチェックしたタスク数 ÷ 有効なタスク数 × 100</td><td>100</td></tr>
     <tr><td>ワーク</td><td>ワーク時間の合計 ÷ 目標ワーク時間 × 100</td><td><b>なし</b>（保存は 200% もありうる）</td></tr>
   </table>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">目標に対する実績とスコア</span><span class="viz-sub">睡眠と運動は 100 で頭打ち、ワークは頭打ちなし。食事は目標から多くても少なくても減ります（栄養素1つ分。実際は4つの平均）。0〜100% の間は3本とも同じ線で重なっています。</span></figcaption>
+    <div data-viz="db-score-curve"></div>
+  </figure>
   <p class="small">目標が 0 や未設定なら 0 点。小数1桁。<b>総合達成度</b> ＝ Σ min(スコア, 100) × 重み（睡眠 0.30・食事 0.30・運動 0.20・ワーク 0.20）。</p>
 
   <h3>2. ポイント（DailyFinalizer が1日ごとに確定）</h3>
@@ -105,10 +78,18 @@
     新しいポイント ＝ 前のポイント ＋ 増減（0 〜 1000 に収める。初期値 500）<br>
     総合ポイント ＝ round(睡眠pt × 0.30 ＋ 食事pt × 0.30 ＋ 運動pt × 0.20 ＋ ワークpt × 0.20)</p>
   </div>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">スコアとポイントの増減</span><span class="viz-sub">スコア 50 で増減なし。100 を超えても増えるのは +100 まで。記録しなかった日（0）は −100。</span></figcaption>
+    <div data-viz="db-point-curve"></div>
+  </figure>
   <p><b>例：</b>目標 8 時間で 6 時間寝た → 睡眠スコア 75 → 増減 ＝ (75 − 50) × 2 ＝ <b>+50</b>。何も記録しなかった日はスコア 0 → <b>−100</b>。</p>
   <p class="small">確定は夜中に自動で動くのではなく、<b>翌日以降に最初に API にアクセスしたとき</b>（<code>game_api</code> の <code>prepare_game_state</code>）に、<code>last_reset_on</code> の翌日から昨日までをまとめて行います。確定した日には <code>finalized_at</code> が入り、二度と計算し直しません。</p>
 
   <h3>3. 気分（Character#mood）</h3>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">総合ポイントと気分の境目</span><span class="viz-sub">総合ポイント（0〜1,000）のどこにいるかで気分が決まります。</span></figcaption>
+    <div data-viz="db-mood-band"></div>
+  </figure>
   <table>
     <tr><th>総合ポイント</th><th>700 以上</th><th>400 以上</th><th>200 以上</th><th>200 未満</th></tr>
     <tr><td>気分</td><td>元気</td><td>普通</td><td>悲しい</td><td>怒り</td></tr>
@@ -121,9 +102,21 @@
     <tr><td>記録しなかった日（その日の最初のアクセスでまとめて）</td><td>− 200 × 休んだ日数。一度段階1に達したら、300（段階1のライン）より下には減らない</td></tr>
     <tr><td>段階</td><td>累計ポイントが 0 / 300 / 3,000 / 25,000 / 150,000 / 1,000,000 以上で段階 0〜5</td></tr>
   </table>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">継続日数と倍率</span><span class="viz-sub">記録を続けるほど1回の記録で入る進化ポイントが増えます。休むと継続日数は 0 に戻ります。</span></figcaption>
+    <div data-viz="db-multiplier"></div>
+  </figure>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">進化の段階に必要な累計ポイント（対数目盛り）</span><span class="viz-sub">段階が上がるほど必要なポイントは桁違いに増えます。右の日数は「休まず毎日記録した場合」の計算です。</span></figcaption>
+    <div data-viz="db-evo-stage"></div>
+  </figure>
   <p class="small">倍率を 10 分の 1 単位の整数（11 ＝ 1.1 倍）で持つのは、小数の誤差を出さないためです。</p>
 
   <h3>5. 日付と時刻のルール</h3>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">日付をまたぐ睡眠は、どの日の記録になるか</span><span class="viz-sub">寝た時刻と睡眠時間を動かすと、どの日のスコアに入るか（recorded_on）と、DB に入る UTC の時刻が分かります。</span></figcaption>
+    <div data-viz="db-day"></div>
+  </figure>
   <ul>
     <li>DB の日時は <b>UTC</b> で保存され、Rails が日本時間（<code>config.time_zone = "Tokyo"</code>）に直して扱う。DB を直接見ると 9 時間ずれて見えるのはこのため。</li>
     <li>1日の区切りは <b>日本時間の 0:00</b>。</li>
