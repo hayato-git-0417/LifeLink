@@ -113,6 +113,10 @@
     <li>Canvas に描き、画質 92% → 85% → … → 60% の順に JPEG にしてみる。2MB 未満になった時点で終わり。</li>
     <li>60% でも 2MB 以上なら、縦横を 80% にしてやり直す（最大 12 回）。</li>
   </ol>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">圧縮で何回試すか（シミュレーション）</span><span class="viz-sub">元の写真の大きさと写りの細かさを選ぶと、長辺 1536px に縮めたあと、どの画質で 2MB を切るかが分かります。JPEG の大きさは写真ごとに違うので、数字は目安です（試す順番と止まる条件はコードと同じ）。</span></figcaption>
+    <div data-viz="ms-compress"></div>
+  </figure>
   <p class="small">Canvas に描き直すと、写真に入っている撮影場所（GPS）などの情報（EXIF）も消えます。サーバー側でも念のためもう一度確認しています（⑤）。</p>
 
   <h3>③ FormData で送る（scanPhoto）</h3>
@@ -184,6 +188,10 @@
   </details>
 
   <h3 id="payload">送るデータ（リクエスト）</h3>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">OpenAI に送るものと返ってくるもの</span><span class="viz-sub">文字の部分（指示文＋候補の食品＋ヒント）は1つの input_text にまとめ、写真は input_image として並べて送ります。答えの形は SCHEMA で決めておきます。</span></figcaption>
+    <div data-viz="ms-request"></div>
+  </figure>
   <pre data-src="app/services/openai_meal_scanner.rb" data-at="selected_model = model.to_s.strip.presence" data-n="30" data-hl="selected_model = |store: false,|Base64.strict_encode64(image)|type: &quot;json_schema&quot;,|strict: true,"></pre>
   <table>
     <tr><th>項目</th><th>意味</th></tr>
@@ -192,6 +200,10 @@
     <tr><td><code>input_image</code></td><td>画像を <b>base64</b>（バイナリを文字列にしたもの）にして <code>data:image/jpeg;base64,...</code> の形で埋め込む</td></tr>
     <tr><td><code>text.format</code>（json_schema・strict）</td><td><b>構造化出力</b>。AI の答えを「この形の JSON 以外は返さない」と強制する。<code>SCHEMA</code> 定数がその形の定義。これがあるので、返ってきた文字列をそのまま <code>JSON.parse</code> できる</td></tr>
   </table>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">AI に返させる JSON の形（SCHEMA）</span><span class="viz-sub">箱にマウスを乗せると、その下の項目までたどれます。components の中の1品目が「名前・重さ・食品番号・100g あたりの値」です。</span></figcaption>
+    <div data-viz="ms-schema"></div>
+  </figure>
   <details>
     <summary>JSON Schema（AI に返させる形）を見る</summary>
     <p class="small">品目1つ分の形です。<code>food_code</code> は、リクエストのたびに<b>候補のコードだけ</b>（＋ null）しか選べないように <code>request_schema</code> で書き換えます。AI が存在しないコードを作るのを防ぐためです。</p>
@@ -206,78 +218,10 @@
 
   <h3 id="judge">答えをチェックする：拒否・注意・OK</h3>
   <p>AI が答えを返しても、そのまま使うわけではありません。次の順に判定します。</p>
-  <div class="diagram">
-    <svg viewBox="0 0 1000 300" role="img" aria-label="解析結果の判定の流れ">
-      <defs>
-        <marker id="ms-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57534e"/></marker>
-      </defs>
-      <g font-size="12">
-        <rect x="10" y="40" width="140" height="60" rx="10" fill="#f1f5f9" stroke="#475569"/>
-        <text x="80" y="66" text-anchor="middle" font-weight="700">AI の答え</text>
-        <text x="80" y="84" text-anchor="middle" fill="#475569">（JSON）</text>
-
-        <rect x="180" y="40" width="170" height="60" rx="10" fill="#fff" stroke="#7c3aed" stroke-width="1.5"/>
-        <text x="265" y="64" text-anchor="middle" font-weight="700">category が</text>
-        <text x="265" y="82" text-anchor="middle" font-weight="700">real_common_food？</text>
-
-        <rect x="380" y="40" width="170" height="60" rx="10" fill="#fff" stroke="#7c3aed" stroke-width="1.5"/>
-        <text x="465" y="64" text-anchor="middle" font-weight="700">authenticity が</text>
-        <text x="465" y="82" text-anchor="middle" font-weight="700">likely_imitation 以外？</text>
-
-        <rect x="580" y="40" width="170" height="60" rx="10" fill="#fff" stroke="#7c3aed" stroke-width="1.5"/>
-        <text x="665" y="64" text-anchor="middle" font-weight="700">confidence が</text>
-        <text x="665" y="82" text-anchor="middle" font-weight="700">40 以上？</text>
-
-        <rect x="780" y="40" width="170" height="60" rx="10" fill="#fff" stroke="#7c3aed" stroke-width="1.5"/>
-        <text x="865" y="64" text-anchor="middle" font-weight="700">confidence が</text>
-        <text x="865" y="82" text-anchor="middle" font-weight="700">90 以上？</text>
-
-        <rect x="180" y="150" width="170" height="70" rx="10" fill="#fef2f2" stroke="#dc2626"/>
-        <text x="265" y="172" text-anchor="middle" font-weight="700" fill="#b91c1c">拒否（422）</text>
-        <text x="265" y="190" text-anchor="middle" fill="#7f1d1d">category ごとの文</text>
-        <text x="265" y="206" text-anchor="middle" fill="#7f1d1d">「食べ物が写っていません…」など</text>
-
-        <rect x="380" y="150" width="170" height="70" rx="10" fill="#fef2f2" stroke="#dc2626"/>
-        <text x="465" y="172" text-anchor="middle" font-weight="700" fill="#b91c1c">拒否（422）</text>
-        <text x="465" y="190" text-anchor="middle" fill="#7f1d1d">「明らかな食品サンプル・</text>
-        <text x="465" y="206" text-anchor="middle" fill="#7f1d1d">模型…は解析できません」</text>
-
-        <rect x="580" y="150" width="170" height="70" rx="10" fill="#fef2f2" stroke="#dc2626"/>
-        <text x="665" y="172" text-anchor="middle" font-weight="700" fill="#b91c1c">拒否（422）</text>
-        <text x="665" y="190" text-anchor="middle" fill="#7f1d1d">「…AI推定信頼度が</text>
-        <text x="665" y="206" text-anchor="middle" fill="#7f1d1d">40%未満のため…」</text>
-
-        <rect x="780" y="150" width="200" height="62" rx="10" fill="#fffbeb" stroke="#d97706"/>
-        <text x="880" y="174" text-anchor="middle" font-weight="700" fill="#92400e">OK ＋ 注意書き</text>
-        <text x="880" y="194" text-anchor="middle" fill="#78350f">「食品サンプルの可能性があります。」</text>
-
-        <rect x="780" y="228" width="200" height="56" rx="10" fill="#f0fdf4" stroke="#16a34a"/>
-        <text x="880" y="252" text-anchor="middle" font-weight="700" fill="#166534">OK（注意なし）</text>
-        <text x="880" y="270" text-anchor="middle" fill="#14532d">栄養値の計算へ</text>
-      </g>
-      <g stroke="#57534e" stroke-width="1.6" fill="none">
-        <path d="M150,70 H178" marker-end="url(#ms-b)"/>
-        <path d="M350,70 H378" marker-end="url(#ms-b)"/>
-        <path d="M550,70 H578" marker-end="url(#ms-b)"/>
-        <path d="M750,70 H778" marker-end="url(#ms-b)"/>
-        <path d="M265,100 V148" stroke="#dc2626" marker-end="url(#ms-b)"/>
-        <path d="M465,100 V148" stroke="#dc2626" marker-end="url(#ms-b)"/>
-        <path d="M665,100 V148" stroke="#dc2626" marker-end="url(#ms-b)"/>
-        <path d="M840,100 V148" stroke="#d97706" marker-end="url(#ms-b)"/>
-        <path d="M950,70 H990 V256 H982" stroke="#16a34a" marker-end="url(#ms-b)"/>
-      </g>
-      <g font-size="11.5">
-        <text x="352" y="62" fill="#166534">はい</text>
-        <text x="552" y="62" fill="#166534">はい</text>
-        <text x="752" y="62" fill="#166534">はい</text>
-        <text x="272" y="130" fill="#b91c1c">いいえ</text>
-        <text x="472" y="130" fill="#b91c1c">いいえ</text>
-        <text x="672" y="130" fill="#b91c1c">いいえ</text>
-        <text x="760" y="130" fill="#92400e">いいえ（40〜89）</text>
-        <text x="955" y="58" fill="#166534">はい</text>
-      </g>
-    </svg>
-  </div>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">解析結果の判定（動かして試す）</span><span class="viz-sub">AI が返す category・authenticity・confidence を変えると、どこで止まるか・画面に出る文が変わります。文はコードの定数から読んでいます。</span></figcaption>
+    <div data-viz="ms-judge"></div>
+  </figure>
   <pre data-src="app/services/openai_meal_scanner.rb" data-at="# 明らかに解析対象外なら拒否" data-n="22" data-hl="if category != &quot;real_common_food&quot;|authenticity == &quot;likely_imitation&quot;|raise UnsupportedImageError, message|if confidence &lt; MIN_CONFIDENCE"></pre>
   <pre data-src="app/services/openai_meal_scanner.rb" data-at="# 40%以上90%未満だけ注意書き" data-n="15" data-hl="if confidence &gt;= MIN_CONFIDENCE &amp;&amp; confidence &lt; NORMAL_CONFIDENCE|nutrients = MealPortionNutrition.call(result, references: references)"></pre>
   <p class="small">拒否するときは自分で作った例外 <code>UnsupportedImageError</code> を <code>raise</code> します。コントローラの <code>rescue OpenaiMealScanner::UnsupportedImageError =&gt; e</code> がそれを受け取り、<code>e.message</code>（ここで書いた日本語）をそのまま画面に返します。</p>
@@ -298,6 +242,10 @@
     <tr><td>1品目でも不明な値がある栄養素</td><td>合計を <b>0 ではなく空欄</b>にする（少なく表示しないため）＋注意文</td></tr>
   </table>
   <p>最後に <code>MealNutritionEstimate</code> で、<b>カロリーと PFC が矛盾していないか</b>を確かめます。たんぱく質・炭水化物は 1g＝4kcal、脂質は 1g＝9kcal なので、P×4＋F×9＋C×4 がカロリーから大きく（25% と 50kcal の大きい方より）ずれていたら、栄養値は自動入力しません。</p>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">栄養値の計算と矛盾チェック（動かして試す）</span><span class="viz-sub">候補の食品と重さを選ぶと、品目ごとの値と合計、そしてカロリーと PFC が矛盾していないかの判定が出ます。値は db/data/food_composition_2020.csv の実際の数字です。</span></figcaption>
+    <div data-viz="ms-nutrition"></div>
+  </figure>
   <pre data-src="app/services/meal_nutrition_estimate.rb" data-at="class MealNutritionEstimate" data-n="19" data-hl="energy = complete ? |inconsistent = energy &amp;&amp;|写真からの栄養推定に不整合があるため"></pre>
 
   <h2 id="response">返ってくる JSON の例</h2>

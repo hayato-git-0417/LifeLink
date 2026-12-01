@@ -1,0 +1,205 @@
+/* 図・グラフ（assets/viz.js）の見た目。グラフの色は dataviz の検証済みパレット */
+.viz-fig {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 20px 14px;
+  margin: 18px 0 22px;
+}
+.viz-fig > figcaption { margin: 0 0 10px; }
+.viz-title { display: block; font-weight: 700; font-size: 15.5px; color: #191919; }
+.viz-sub { display: block; font-size: 13px; color: #666666; margin-top: 2px; line-height: 1.6; }
+.viz-note { font-size: 12.5px; color: #666666; margin: 8px 0 0; }
+.viz-src { font-size: 12px; color: #666666; margin-top: 6px; }
+.viz-src code { font-size: 11.5px; }
+
+.viz-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.viz-svg text { font-family: var(--font); }
+.viz-grid { stroke: #e7e7e7; stroke-width: 1; }
+.viz-axis { stroke: #c2c2c2; stroke-width: 1; }
+.viz-tick { fill: #666666; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.viz-axis-title { fill: #666666; font-size: 12px; }
+.viz-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.viz-ref { stroke: #9ca3af; stroke-width: 1; }
+.viz-ref-label { fill: #666666; font-size: 11.5px; }
+.viz-end-label, .viz-row-label { fill: #191919; font-size: 12.5px; }
+.viz-value { fill: #191919; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.viz-mark-label { fill: #191919; font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.viz-dot { stroke: #ffffff; stroke-width: 2; }
+.viz-cross { stroke: #9ca3af; stroke-width: 1; pointer-events: none; }
+.viz-seg-label { font-size: 12px; font-weight: 700; pointer-events: none; }
+.viz-bar { outline: none; cursor: default; }
+.viz-bar:hover path, .viz-bar:hover rect:not([fill="transparent"]), .viz-bar:focus path, .viz-bar:focus rect:not([fill="transparent"]) { filter: brightness(1.12); }
+
+/* 凡例（色だけに頼らない） */
+.viz-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: #666666; margin: 2px 0 8px; }
+.viz-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.viz-key { display: inline-block; flex: none; }
+.viz-key-line { width: 16px; height: 2px; border-radius: 1px; }
+.viz-key-rect { width: 11px; height: 11px; border-radius: 3px; }
+
+/* ツールチップ：値が主役、名前は控えめ */
+.viz-tip {
+  position: fixed; z-index: 100; display: none; pointer-events: none;
+  background: #ffffff; color: #191919; border: 1px solid rgba(11, 11, 11, .12);
+  border-radius: 8px; padding: 7px 11px; font-size: 12.5px; line-height: 1.55;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .12); max-width: 340px;
+}
+.viz-tip-title { color: #666666; font-size: 11.5px; margin-bottom: 2px; }
+.viz-tip-row { display: flex; align-items: baseline; gap: 7px; }
+.viz-tip-row b { font-variant-numeric: tabular-nums; }
+.viz-tip-row span:last-child { color: #666666; }
+.viz-tip-key { width: 12px; height: 2px; border-radius: 1px; flex: none; transform: translateY(-3px); }
+
+/* 表で見る */
+details.viz-table { border: 0; background: transparent; padding: 0; margin: 8px 0 0; }
+details.viz-table summary { font-size: 12.5px; font-weight: 400; color: #666666; }
+.viz-data-table { font-size: 12.5px; margin: 6px 0 0; }
+.viz-data-table td, .viz-data-table th { padding: 3px 10px; font-variant-numeric: tabular-nums; }
+
+/* 箱と矢印の図 */
+.viz-diagram .viz-node { outline: none; transition: opacity .2s; }
+.viz-node-title { font-size: 13px; font-weight: 700; }
+.viz-node-title.mono { font-family: var(--mono) !important; font-size: 12.5px; }
+.viz-node-sub { font-size: 11.5px; }
+.viz-group-label { font-size: 12px; font-weight: 700; }
+.viz-badge { fill: #fff; font-size: 11.5px; font-weight: 700; }
+.viz-edge-path { fill: none; stroke-width: 1.6; transition: opacity .2s, stroke-width .2s; }
+.viz-edge-label { fill: #4b5563; font-size: 11.5px; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; transition: opacity .2s; }
+.viz-link { cursor: pointer; }
+.viz-link:hover .viz-node-box { stroke-width: 2.6; }
+.viz-focus .viz-node:not(.on) { opacity: .22; }
+.viz-focus .viz-edge:not(.on), .viz-focus .viz-edge-label:not(.on) { opacity: .12; }
+.viz-focus .viz-edge.on .viz-edge-path { stroke-width: 2.6; }
+.viz-node.on .viz-node-box { stroke-width: 2.6; }
+.viz-node.pulse .viz-node-box { animation: vizPulse 1.2s ease-in-out infinite; }
+@keyframes vizPulse { 50% { stroke-width: 4; } }
+
+/* 操作部品 */
+.viz-controls { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin: 4px 0 12px; }
+.viz-slider { display: grid; grid-template-columns: auto 180px 74px; align-items: center; gap: 10px; font-size: 13.5px; }
+.viz-slider-label { color: #191919; min-width: 7em; }
+.viz-slider input { width: 100%; accent-color: #b45309; }
+.viz-slider-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.viz-segctl { display: inline-flex; border: 1px solid var(--line-2); border-radius: 9px; overflow: hidden; }
+.viz-segctl button { font: inherit; font-size: 13px; padding: 5px 12px; border: 0; border-right: 1px solid var(--line-2); background: #fff; cursor: pointer; }
+.viz-segctl button:last-child { border-right: 0; }
+.viz-segctl button.active { background: #2b2116; color: #fff; }
+.viz-btn { font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 8px; border: 1px solid var(--line-2); background: #fff; cursor: pointer; }
+.viz-btn:hover { background: #f6f3ec; }
+.viz-btn.primary { background: #b45309; border-color: #b45309; color: #fff; }
+.viz-select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: #fff; max-width: 100%; }
+
+/* 数字のタイル */
+.viz-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 12px; }
+.viz-stat { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 120px; background: #fff; }
+.viz-stat-label { font-size: 12px; color: #666666; }
+.viz-stat-value { font-size: 24px; font-weight: 700; color: #191919; line-height: 1.3; }
+.viz-stat-note { font-size: 12px; color: #666666; }
+
+/* 状態のバッジ（アイコン＋文字＋色） */
+.viz-badge-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; padding: 3px 12px 3px 4px; border-radius: 999px; border: 1px solid; }
+.viz-badge-icon { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; }
+.viz-badge-status.tone-good { color: #006c10; border-color: #0aac23; background: #effbf0; }
+.viz-badge-status.tone-good .viz-badge-icon { background: #0aac23; }
+.viz-badge-status.tone-warning { color: #7a4f00; border-color: #fbb315; background: #fff8e6; }
+.viz-badge-status.tone-warning .viz-badge-icon { background: #fbb315; color: #0b0b0b; }
+.viz-badge-status.tone-critical { color: #b4232a; border-color: #dc3c3d; background: #fdf0f0; }
+.viz-badge-status.tone-critical .viz-badge-icon { background: #dc3c3d; }
+
+/* 2列（図＋説明） */
+.viz-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 18px; align-items: start; }
+.viz-panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font-size: 13.5px; line-height: 1.7; }
+.viz-panel h4 { margin: 0 0 6px; font-size: 14px; }
+.viz-panel code { font-size: 12.5px; }
+.viz-mini-table { width: 100%; font-size: 12.5px; }
+.viz-mini-table td, .viz-mini-table th { padding: 3px 8px; }
+
+/* 並べ替え問題 */
+.viz-order { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; min-height: 44px; }
+.viz-card { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 9px; border: 1.5px solid var(--line-2); background: #fff; cursor: pointer; font-family: var(--mono); }
+.viz-card:hover { border-color: var(--accent); }
+.viz-card.placed { background: #fffbeb; border-color: #f59e0b; }
+.viz-card.ok { background: #effbf0; border-color: #0aac23; }
+.viz-card.ng { background: #fdf0f0; border-color: #dc3c3d; }
+.viz-slot { border: 1.5px dashed var(--line-2); border-radius: 9px; padding: 7px 12px; color: #a8a29e; font-size: 13px; min-width: 44px; text-align: center; }
+
+/* 7章：計算機 */
+.viz-calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.viz-calc-group { border: 1px solid var(--line); border-left: 4px solid var(--c, #a8a29e); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; background: #fff; }
+.viz-calc-head { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 7px; }
+.viz-calc-group .viz-slider { grid-template-columns: minmax(7em, 1fr) 130px 70px; font-size: 13px; }
+.viz-calc-group .viz-slider-label { min-width: 0; }
+.viz-step-title { font-size: 14px; margin: 16px 0 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.viz-moodband { padding-top: 12px; }
+.viz-band-ticks { position: relative; height: 18px; margin-top: 2px; }
+.viz-band-ticks span { position: absolute; transform: translateX(-50%); font-size: 11.5px; color: #666666; font-variant-numeric: tabular-nums; }
+.viz-band-ticks span:first-child { transform: none; }
+.viz-band-ticks span:last-child { transform: translateX(-100%); }
+/* 7章：ER 図の列の一覧 */
+.viz-er-panel { margin-top: 10px; }
+.viz-er-cols { max-height: 380px; overflow: auto; margin-top: 6px; }
+.viz-er-cols td:first-child code { white-space: nowrap; }
+.viz-calc-group { align-content: start; }
+.viz-evo-days { margin-top: 10px; max-width: 640px; }
+.viz-evo-days td { font-variant-numeric: tabular-nums; }
+
+/* 4章：食事AI */
+.viz-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.viz-try-grid { margin-top: 6px; }
+.viz-try-grid th { white-space: nowrap; }
+.viz-try-grid td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.viz-try-grid td.ok { background: #effbf0; color: #006c10; font-weight: 700; }
+.viz-try-grid td.ng { color: #666666; }
+.viz-try-grid td.ng .mark { color: #b4232a; }
+.viz-result { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 4px; }
+.viz-result-msg { font-size: 14px; color: #191919; }
+.viz-nut-rows { display: grid; gap: 6px; margin-bottom: 6px; }
+.viz-nut-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.viz-nut-row .viz-select { width: 340px; }
+.viz-nut-bar { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 12px; margin: 6px 0; }
+.viz-nut-label { font-size: 13px; text-align: right; }
+.viz-nut-label b { font-variant-numeric: tabular-nums; }
+.viz-area-cmp { max-width: 340px; }
+
+/* 2章：文法 */
+.viz-split-even { grid-template-columns: 1fr 1fr; }
+.viz-pipe { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.viz-pipe-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; min-height: 72px; }
+.viz-pipe-label { font-size: 12px; color: #666666; margin-bottom: 6px; }
+.viz-pipe-arrow { text-align: center; font-size: 12.5px; position: relative; padding: 0 8px 14px; }
+.viz-pipe-arrow::after { content: "→"; display: block; font-size: 26px; color: #666666; line-height: 1; margin-top: 4px; }
+.viz-pipe-arrow code { white-space: nowrap; }
+.viz-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--mono); font-size: 13px; }
+.viz-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-2); border-left: 4px solid var(--c, #a8a29e); border-radius: 7px; padding: 2px 8px; background: #fff; }
+.viz-chip-key { color: #666666; }
+.viz-chip b { font-variant-numeric: tabular-nums; }
+.viz-big { font-size: 22px; }
+
+/* 5章：読み方 */
+.viz-act-table td { vertical-align: middle; }
+.viz-act-table td.num { color: #666666; width: 2em; }
+.viz-act-table td.changed { background: #fff8e6; }
+.viz-net { font-family: var(--mono); font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #eef4fd; color: #1757ac; }
+.viz-net.ng { background: #fdf0f0; color: #b4232a; }
+
+/* 8章：デバッグ */
+.viz-wizard { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: #fff; }
+.viz-wizard-q { font-weight: 700; font-size: 15px; margin: 4px 0 8px; }
+.viz-wizard-steps { margin: 6px 0 8px; padding-left: 1.4em; font-size: 14px; line-height: 1.8; }
+.viz-crumbs { display: flex; flex-wrap: wrap; gap: 6px; min-height: 4px; }
+.viz-crumb { font: inherit; font-size: 12px; border: 1px solid var(--line-2); background: #f6f3ec; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.viz-crumb::after { content: " ›"; color: #666666; }
+.viz-log { display: grid; gap: 2px; background: #1f1b16; border-radius: 10px; padding: 8px; overflow-x: auto; }
+.viz-log-line { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; align-items: baseline; text-align: left; font: inherit; border: 0; border-left: 4px solid var(--c); background: transparent; color: #e7e5e4; padding: 3px 8px; border-radius: 4px; cursor: pointer; }
+.viz-log-line code { background: transparent; border: 0; padding: 0; color: inherit; font-size: 12px; white-space: pre; }
+.viz-log-line:hover, .viz-log-line.on { background: rgba(255, 255, 255, .1); }
+.viz-log-kind { font-size: 11px; color: #d6d3d1; }
+.viz-trace-err { background: #fdf0f0; border: 1px solid #dc3c3d; border-radius: 8px; padding: 6px 12px; margin-bottom: 8px; }
+.viz-trace-err code { background: transparent; color: #b4232a; font-weight: 700; }
+.viz-log + .viz-panel { margin-top: 10px; }
+
+/* 9章・10章 */
+.viz-order-label { font-size: 12px; color: #666666; margin-top: 8px; }
+dl.glossary dt.flash { animation: vizFlash 1.6s ease-out; }
+@keyframes vizFlash { 0%, 40% { background: #fff1c2; } 100% { background: transparent; } }

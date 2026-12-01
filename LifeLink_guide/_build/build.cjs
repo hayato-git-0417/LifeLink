@@ -175,6 +175,7 @@ function layout(file, title, body, extra) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | LifeLink コード理解資料</title>
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/viz.css">
 ${extra.head || ''}
 </head>
 <body class="page-${file.replace('.html', '')}">
@@ -187,7 +188,10 @@ ${extra.head || ''}
 ${body}
 </main>
 <script src="assets/common.js"></script>
+<script src="assets/viz-data.js"></script>
+<script src="assets/viz.js"></script>
 ${extra.scripts || ''}
+${fs.existsSync(path.join(GUIDE, 'assets', `viz-${file.replace('.html', '')}.js`)) ? `<script src="assets/viz-${file.replace('.html', '')}.js"></script>` : ''}
 </body>
 </html>
 `
@@ -369,8 +373,144 @@ function buildFiles() {
   console.log(`  assets/files-data.js（ファイル ${rows.length} 件）`)
 }
 
+// ---------------------------------------------------------------- 図・グラフ用のデータ
+// 図の数字は手で書かず、実際のコード（game.yml・schema.rb・定数・食品成分表）から取る。
+// 読み取れなかったときは「要確認」にする（コードが変わったら図も作り直される）。
+function constOf(rel, name, where) {
+  const line = readLines(rel).find((l) => new RegExp(`^\\s*(?:const\\s+)?${name}\\s*=`).test(l))
+  if (!line) { problems.push(`${where}: ${rel} に ${name} がありません`); return null }
+  const expr = line.split('=').slice(1).join('=').replace(/\/\/.*$|#.*$/, '').replace(/\.freeze/, '').trim()
+  if (/^[\d\s*+.]+$/.test(expr)) return Function(`return (${expr})`)()
+  if (/^"[^"]*"$/.test(expr)) return expr.slice(1, -1)
+  const hash = expr.match(/^\{(.*)\}$/)
+  if (hash) {
+    return Object.fromEntries(hash[1].split(',').map((kv) => kv.split(':').map((s) => s.trim())).map(([k, v]) => [k, Number(v)]))
+  }
+  problems.push(`${where}: ${rel} の ${name} を数値として読めません（${expr}）`)
+  return null
+}
+
+function rubyHashLiteral(text) {
+  // { breakfast: 0, lunch: 1 } → { breakfast: 0, lunch: 1 }
+  return Object.fromEntries([...text.matchAll(/(\w+):\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]))
+}
+
+function buildVizData() {
+  const where = 'viz-data'
+  // game.yml は Ruby で JSON にする（YAML のアンカー・配列もそのまま読める）
+  let game = null
+  try {
+    const json = execSync('ruby -ryaml -rjson -e "puts JSON.generate(YAML.load_file(%q(config/game.yml), aliases: true)[%q(shared)])"', { cwd: REPO }).toString()
+    game = JSON.parse(json)
+  } catch (e) {
+    problems.push(`${where}: config/game.yml を読めません（Ruby が必要です）: ${e.message.split('\n')[0]}`)
+  }
+  for (const key of ['score', 'points', 'mood', 'character', 'evolution', 'timer', 'pacemaker']) {
+    if (game && !(key in game)) problems.push(`${where}: game.yml に ${key} がありません`)
+  }
+
+  // schema.rb → テーブル・列・外部キー
+  const tables = {}
+  let current = null
+  readLines('db/schema.rb').forEach((line, i) => {
+    let m
+    if ((m = line.match(/^\s*create_table "(\w+)"/))) {
+      current = { name: m[1], line: i + 1, columns: [{ name: 'id', type: 'bigint', pk: true }], fks: [], enums: {} }
+      tables[m[1]] = current
+    } else if (current && (m = line.match(/^\s*t\.(\w+) "(\w+)"(.*)$/))) {
+      const opts = m[3]
+      const col = { name: m[2], type: m[1] }
+      if (/null: false/.test(opts)) col.notNull = true
+      const d = opts.match(/default: ("[^"]*"|[\w.-]+)/)
+      if (d) col.default = d[1].replace(/"/g, '')
+      current.columns.push(col)
+    } else if (current && /^\s*end\s*$/.test(line)) {
+      current = null
+    } else if ((m = line.match(/^\s*add_foreign_key "(\w+)", "(\w+)"(?:, column: "(\w+)")?/))) {
+      const from = tables[m[1]]
+      if (from) from.fks.push({ to: m[2], column: m[3] || `${m[2].replace(/s$/, '')}_id` })
+    }
+  })
+  if (Object.keys(tables).length < 10) problems.push(`${where}: db/schema.rb からテーブルを読めません`)
+
+  // モデルの enum（数字と名前の対応）。テーブル名はファイル名の複数形
+  const consts = {}
+  for (const file of gitFiles('app/models')) {
+    const lines = readLines(file)
+    lines.forEach((l) => {
+      const c = l.match(/^\s*([A-Z_]+) = (\{[^}]*\})/)
+      if (c) consts[c[1]] = rubyHashLiteral(c[2])
+    })
+  }
+  for (const file of gitFiles('app/models').filter((f) => f.endsWith('.rb'))) {
+    const base = path.basename(file, '.rb')
+    const table = tables[`${base}s`] || tables[base]
+    readLines(file).forEach((l) => {
+      const m = l.match(/enum :(\w+), (\{[^}]*\}|(?:\w+::)?([A-Z_]+))/)
+      if (!m || !table) return
+      table.enums[m[1]] = m[2].startsWith('{') ? rubyHashLiteral(m[2]) : consts[m[3]] || {}
+    })
+  }
+  // concern（TimedRecord）の enum は睡眠・ワークに入る
+  const timed = readLines('app/models/concerns/timed_record.rb').join('\n').match(/enum :(\w+), (\{[^}]*\})/)
+  if (timed) for (const t of ['sleep_records', 'work_records']) if (tables[t]) tables[t].enums[timed[1]] = rubyHashLiteral(timed[2])
+
+  // 食事AIスキャンの定数
+  const scanner = 'app/services/openai_meal_scanner.rb'
+  const normalizer = 'app/services/meal_scanner/image_normalizer.rb'
+  const estimate = 'app/services/meal_nutrition_estimate.rb'
+  const form = 'frontend/src/pages/meals/MealFormPage.jsx'
+  const rejection = {}
+  const scanLines = readLines(scanner)
+  scanLines.forEach((l, i) => {
+    const k = l.match(/^\s*"(\w+)" =>\s*$/)
+    if (k) rejection[k[1]] = (scanLines[i + 1] || '').trim().replace(/^"|",?$/g, '')
+  })
+  const qualityLine = readLines(form).find((l) => l.includes('for (const quality of ['))
+  const scan = {
+    minConfidence: constOf(scanner, 'MIN_CONFIDENCE', where),
+    normalConfidence: constOf(scanner, 'NORMAL_CONFIDENCE', where),
+    sampleWarning: constOf(scanner, 'SAMPLE_WARNING', where),
+    maxBytes: constOf(scanner, 'MAX_BYTES', where),
+    model: constOf(scanner, 'MODEL', where),
+    rejection,
+    serverMaxSide: constOf(normalizer, 'MAX_SIDE', where),
+    serverMaxBytes: constOf(normalizer, 'MAX_IMAGE_BYTES', where),
+    serverMaxInput: constOf(normalizer, 'MAX_INPUT_BYTES', where),
+    browserMaxSide: constOf(form, 'PHOTO_MAX_SIDE', where),
+    browserMaxBytes: constOf(form, 'PHOTO_TARGET_BYTES', where),
+    browserQualities: qualityLine ? JSON.parse(qualityLine.match(/\[[^\]]+\]/)[0]) : null,
+    energyFactors: constOf(estimate, 'ENERGY_FACTORS', where),
+    relativeTolerance: constOf(estimate, 'RELATIVE_TOLERANCE', where),
+    absoluteTolerance: constOf(estimate, 'ABSOLUTE_TOLERANCE_KCAL', where),
+    maxComponents: constOf('app/services/meal_portion_nutrition.rb', 'MAX_COMPONENTS', where),
+  }
+  if (!qualityLine) problems.push(`${where}: ${form} に画質の一覧（for (const quality of [...]）がありません`)
+  if (Object.keys(rejection).length < 4) problems.push(`${where}: ${scanner} の REJECTION_MESSAGES を読めません`)
+
+  // 食品成分表の候補（REFERENCE_CODES）の 100g あたりの値
+  const portion = readLines('app/services/meal_portion_nutrition.rb').join('\n')
+  const codes = (portion.match(/REFERENCE_CODES = %w\[([^\]]+)\]/) || [, ''])[1].trim().split(/\s+/).filter(Boolean)
+  const csv = readLines('db/data/food_composition_2020.csv')
+  const head = csv[0].split(',')
+  const foods = codes.map((code) => {
+    const row = csv.find((l) => l.startsWith(`${code},`))
+    if (!row) { problems.push(`${where}: 食品成分表に ${code} がありません`); return null }
+    const cells = row.split(',')
+    const get = (k) => cells[head.indexOf(k)]
+    return { code, name: get('name').replace(/　/g, ' ').replace(/\s+/g, ' ').trim(), calories: +get('calories'), protein_g: +get('protein_g'), fat_g: +get('fat_g'), carbs_g: +get('carbs_g') }
+  }).filter(Boolean)
+  if (!codes.length) problems.push(`${where}: REFERENCE_CODES を読めません`)
+
+  const data = { game, tables, scan, foods }
+  fs.writeFileSync(path.join(GUIDE, 'assets', 'viz-data.js'),
+    `// 自動生成（_build/build.cjs）。直接編集しない。図・グラフの数字はここから読む\nwindow.VIZDATA = ${JSON.stringify(data)};\n`)
+  console.log(`  assets/viz-data.js（テーブル ${Object.keys(tables).length}・食品 ${foods.length}）`)
+}
+
 console.log(`LifeLink: ${REPO}`)
 console.log(`対象コミット: ${commit}`)
+buildVizData()
 buildFlows()
 buildErrorIndex()
 buildFiles()

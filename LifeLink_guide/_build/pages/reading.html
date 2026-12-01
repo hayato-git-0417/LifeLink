@@ -14,6 +14,10 @@
     <li><b>テストを読む</b> — <code>test/</code> のテスト名（日本語）が「このコードがすべきこと」の一覧になっている。</li>
   </ol>
 
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">この章で読む6か所は、1本の流れになっている</span><span class="viz-sub">ホームの「起きた」ボタンを1回押したときに通る場所。番号の付いた箱が、この章の1〜6です。</span></figcaption>
+    <div data-viz="rd-callgraph"></div>
+  </figure>
   <h2 id="client">1. api()：フロントとサーバーをつなぐ唯一の通り道</h2>
   <p><code>frontend/src/api/client.js</code>。画面がサーバーと通信するときは、すべてこの関数を通ります。<b>ログインのトークンを付ける・JSON に変換する・エラーをそろえる</b>の3つをまとめて引き受けています。</p>
   <div class="annot" data-src="frontend/src/api/client.js" data-at="export async function api(path" data-n="44">
@@ -89,6 +93,10 @@
     <p data-line="next if @user.meals.where(eaten_at: meal_at..@now).exists?">区分が違っても、食事時刻より後に何か食べていれば空腹ではない。<code>a..b</code> は範囲（SQL の BETWEEN）。</p>
     <p data-line="return meal_type">ここまで来たら、この区分で空腹。</p>
   </div>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">decide を動かしてみる</span><span class="viz-sub">時刻・タイマー・食事の記録を変えると、上から順に判定してどこで決まるかが分かります。上の帯は「今の記録のまま時刻だけ動かしたら」の1日分です。</span></figcaption>
+    <div data-viz="rd-resolver"></div>
+  </figure>
   <p class="small">状態が変わったときだけ <code>apply</code> で <code>characters.state</code> を更新し、<code>character_state_logs</code> に履歴を残します。運動中（汗）の表示はブラウザの中だけのタイマーなので、ここでは判定しません。</p>
 
   <h2 id="timer">5. TimerRecorder#finish：起床ボタンの中身</h2>
@@ -118,5 +126,9 @@
     <p data-line="} catch (error) {">失敗したら、Rails が返したエラー文を表示し、念のためホームを読み直す。</p>
     <p data-line="} finally {">成功・失敗どちらでも、最後に処理中を解除する。</p>
   </div>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">act() の中で state がどう変わるか</span><span class="viz-sub">成功・1分未満・エラーを切り替えると、どの順で何が変わるかが表になります。</span></figcaption>
+    <div data-viz="rd-act"></div>
+  </figure>
   <div class="callout ok"><span class="callout-title">つなげて読むと</span><p>ボタン → <b>act()</b> → <b>api()</b> → Rails の <b>BaseController</b>（ログイン確認・確定処理）→ <b>TimedRecordsController#finish</b> → <b>TimerRecorder#finish</b> → <b>ScoreCalculator</b> → after_action で <b>CharacterStateResolver</b> → JSON → act() の <b>load()</b> → 画面が変わる。この章の1〜6がそのまま1本の流れになっています。<a href="flow.html#sleep_finish-2">3章「起きた」</a>で動きを確認してください。</p></div>
 </div>
