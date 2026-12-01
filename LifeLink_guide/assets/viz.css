@@ -182,3 +182,19 @@ details.viz-table summary { font-size: 12.5px; font-weight: 400; color: #666666;
 .viz-act-table td.changed { background: #fff8e6; }
 .viz-net { font-family: var(--mono); font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #eef4fd; color: #1757ac; }
 .viz-net.ng { background: #fdf0f0; color: #b4232a; }
+
+/* 8章：デバッグ */
+.viz-wizard { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: #fff; }
+.viz-wizard-q { font-weight: 700; font-size: 15px; margin: 4px 0 8px; }
+.viz-wizard-steps { margin: 6px 0 8px; padding-left: 1.4em; font-size: 14px; line-height: 1.8; }
+.viz-crumbs { display: flex; flex-wrap: wrap; gap: 6px; min-height: 4px; }
+.viz-crumb { font: inherit; font-size: 12px; border: 1px solid var(--line-2); background: #f6f3ec; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.viz-crumb::after { content: " ›"; color: #666666; }
+.viz-log { display: grid; gap: 2px; background: #1f1b16; border-radius: 10px; padding: 8px; overflow-x: auto; }
+.viz-log-line { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; align-items: baseline; text-align: left; font: inherit; border: 0; border-left: 4px solid var(--c); background: transparent; color: #e7e5e4; padding: 3px 8px; border-radius: 4px; cursor: pointer; }
+.viz-log-line code { background: transparent; border: 0; padding: 0; color: inherit; font-size: 12px; white-space: pre; }
+.viz-log-line:hover, .viz-log-line.on { background: rgba(255, 255, 255, .1); }
+.viz-log-kind { font-size: 11px; color: #d6d3d1; }
+.viz-trace-err { background: #fdf0f0; border: 1px solid #dc3c3d; border-radius: 8px; padding: 6px 12px; margin-bottom: 8px; }
+.viz-trace-err code { background: transparent; color: #b4232a; font-weight: 700; }
+.viz-log + .viz-panel { margin-top: 10px; }

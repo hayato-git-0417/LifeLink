@@ -6,25 +6,15 @@
   <p class="lead">エラーの原因探しは、<b>「どこに出たか」→「ステータスコード」→「ログ」→「コードの行」</b>の順に絞り込むと速くなります。このページには、画面のエラー文からコードの場所を探す検索も付いています。</p>
   <nav class="toc" data-auto></nav>
 
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">まず仕分け：質問に答えて、見る場所を決める</span><span class="viz-sub">ボタンを選んでいくと、どこを見ればよいかが出ます。上の丸いボタンで1つ前に戻れます。</span></figcaption>
+    <div data-viz="dbg-triage"></div>
+  </figure>
   <h2 id="where">エラーが出る4つの場所</h2>
-  <div class="grid-2">
-    <div class="card">
-      <h4>① 画面の赤い文字</h4>
-      <p class="small"><code>components/ErrorList.jsx</code> が表示する。中身はほとんど <b>Rails が返した <code>{"errors": [...]}</code></b>。→ 下の<a href="#search">文言検索</a>で場所が分かる。</p>
-    </div>
-    <div class="card">
-      <h4>② ブラウザの開発者ツール（F12）</h4>
-      <p class="small"><b>コンソール</b>：JavaScript のエラー（画面が真っ白になったときはまずここ）。<b>ネットワーク</b>：API ごとの URL・ステータス・送ったデータ・返ってきた JSON。</p>
-    </div>
-    <div class="card">
-      <h4>③ Rails のターミナル（<code>bundle exec rails s</code> の画面）</h4>
-      <p class="small">リクエストごとに、どのコントローラが動き、どんな SQL が走り、何番で終わったかが出る。同じ内容が <code>log/development.log</code> にも残る。</p>
-    </div>
-    <div class="card">
-      <h4>④ Vite のターミナル（<code>npm run dev</code> の画面）</h4>
-      <p class="small">JSX の書き間違い（閉じタグ忘れ・import のファイル名違い）は、ここと画面上の赤いオーバーレイに出る。</p>
-    </div>
-  </div>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">エラーが出る4つの場所</span><span class="viz-sub">リクエストは ブラウザ → Vite → Rails → MySQL と進みます。エラーはそれぞれの場所に別々に出ます。</span></figcaption>
+    <div data-viz="dbg-where"></div>
+  </figure>
 
   <h2 id="status">ステータスコードで仕分ける</h2>
   <p>ネットワークタブの「ステータス」、または Rails のログの <code>Completed 422 ...</code> の数字を見ます。</p>
@@ -60,19 +50,10 @@
 
   <h2 id="log">Rails のログを読む</h2>
   <p>Rails のターミナルには、リクエスト1回ごとに次のようなまとまりが出ます（例。値は伏せています）。</p>
-<pre class="cmd"><code>Started POST "/api/v1/sleep_records/finish" for ::1 at 2026-10-20 11:06:50 +0900   ← ① どの URL が来たか
-Processing by Api::V1::SleepRecordsController#finish as JSON                        ← ② どのコントローラ#アクションか
-  User Load (1.0ms)  SELECT `users`.* FROM `users` WHERE `users`.`uid` = '...' LIMIT 1   ← authenticate_user!
-  SleepRecord Load (1.3ms)  SELECT `sleep_records`.* FROM `sleep_records` WHERE ...
-  ↳ app/services/overdue_timer_closer.rb:7:in `block in call'                        ← ③ この SQL を出したコードの行
-  Character Load (0.8ms)  SELECT `characters`.* FROM `characters` WHERE ...
-  ↳ app/services/daily_finalizer.rb:19:in `call'
-  TRANSACTION (0.4ms)  BEGIN
-  SleepRecord Update (1.5ms)  UPDATE `sleep_records` SET `woke_at` = '2026-10-20 02:06:50' ...   ← UTC で保存
-  ↳ app/services/timer_recorder.rb:44:in `finish'
-  TRANSACTION (4.7ms)  COMMIT
-  ...
-Completed 200 OK in 120ms (Views: 0.9ms | ActiveRecord: 25.1ms ...)                 ← ④ 結果のステータス</code></pre>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">Rails のログ（リクエスト1回分）</span><span class="viz-sub">行をクリックすると、その行の意味が右に出ます。色は行の種類です。</span></figcaption>
+    <div data-viz="dbg-log"></div>
+  </figure>
   <ol class="steps">
     <li><b>Started</b> の行で、自分が押したボタンのリクエストを見つける（同時に <code>GET /api/v1/home</code> なども来るので、URL で探す）。</li>
     <li><b>Processing by</b> で、動いたコントローラとアクションが分かる → <a href="files.html#api">6章の対応表</a>。</li>
@@ -83,12 +64,10 @@ Completed 200 OK in 120ms (Views: 0.9ms | ActiveRecord: 25.1ms ...)             
 
   <h2 id="trace">スタックトレースを読む</h2>
   <p>500 エラーのとき、Rails のターミナルには例外の名前・メッセージと、<b>呼び出しの履歴（スタックトレース）</b>が出ます（例）。</p>
-<pre class="cmd"><code>NoMethodError (undefined method `target_sleep_minutes' for nil):      ← 例外の種類（メッセージ）
-
-app/services/score_calculator.rb:81:in `sleep_score'                    ← ① いちばん上の app/ の行が「落ちた場所」
-app/services/score_calculator.rb:71:in `call'
-app/services/daily_achievement_updater.rb:20:in `block in call'
-app/controllers/api/v1/homes_controller.rb:12:in `show'                 ← ② 下へ行くほど「呼んだ側」</code></pre>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">スタックトレースの読み方</span><span class="viz-sub">表示は「落ちた場所」が一番上。実際の呼び出しは下から上へ進んでいます。</span></figcaption>
+    <div data-viz="dbg-trace"></div>
+  </figure>
   <ul>
     <li><b>上から読んで、最初の <code>app/</code> の行</b>が、自分たちのコードで落ちた場所です。gem（<code>.../gems/...</code>）の行は飛ばしてかまいません。</li>
     <li><code>undefined method 'xxx' for nil</code> は、<b>nil にメソッドを呼んだ</b>という意味。その行で「何が nil だったか」を考えます（上の例なら <code>@goal</code> が nil。だから実際のコードは <code>@goal&amp;.</code> と書いてある）。</li>
@@ -119,6 +98,10 @@ app/controllers/api/v1/homes_controller.rb:12:in `show'                 ← ② 
   <p class="small"><code>debugger</code> や <code>console.log</code> は、調べ終わったら必ず消してからコミットしましょう。</p>
 
   <h2 id="split">フロントとサーバー、どちらが悪い？</h2>
+  <figure class="viz-fig">
+    <figcaption><span class="viz-title">4つの段階のどこでおかしくなったか</span><span class="viz-sub">左から順に確かめ、最初におかしくなった段階の色の側（フロント／サーバー）を調べます。</span></figcaption>
+    <div data-viz="dbg-split"></div>
+  </figure>
   <ol class="steps">
     <li>ネットワークタブでその API を探す。<b>リクエストが出ていない</b> → フロント（ボタンの onClick・<code>api()</code> の呼び方）。</li>
     <li>リクエストは出ているが、<b>ペイロード（送ったデータ）がおかしい</b> → フロント（FormData・state の値）。</li>
