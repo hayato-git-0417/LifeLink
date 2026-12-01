@@ -121,11 +121,16 @@
   border-left: var(--dash);
 }
 
+.tile:nth-child(3n + 1) {
+  border-left: none;
+}
+
 .tileLabel {
   color: var(--ink-soft);
   font-size: 0.7rem;
   font-weight: 700;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .tileValue {

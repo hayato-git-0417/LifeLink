@@ -23,6 +23,22 @@ class GoalUpdaterTest < ActiveSupport::TestCase
     assert_equal [ "腕立て伏せ100回", "1キロ走る" ], @user.exercise_tasks.active.ordered.pluck(:title)
   end
 
+  test "運動項目は最大5件まで登録できる" do
+    result = update(tasks: (1..5).map { |number| { title: "運動#{number}" } })
+
+    assert result.success?, result.errors.inspect
+    assert_equal 5, @user.exercise_tasks.active.count
+  end
+
+  test "6件以上の運動項目は保存しない" do
+    result = update(tasks: (1..6).map { |number| { title: "運動#{number}" } })
+
+    assert_not result.success?
+    assert_includes result.errors, I18n.t("activerecord.errors.messages.exercise_tasks_limit", count: 5)
+    assert_nil @user.reload.goal
+    assert_empty @user.exercise_tasks.active
+  end
+
   test "2回目は同じ目標を更新し、送られなかったタスクは論理削除、id ありは名前と順番を更新" do
     update(tasks: [ { title: "A" }, { title: "B" } ])
     a, b = @user.exercise_tasks.ordered.to_a

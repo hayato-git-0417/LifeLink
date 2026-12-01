@@ -51,6 +51,7 @@ export default function ExercisePage({ onClose, timer: externalTimer, now: exter
       if (current.runningTaskId === taskId) {
         return { ...current, runningTaskId: null, startedAt: null, elapsedByTask }
       }
+      elapsedByTask[taskId] = 0
       return { taskId, runningTaskId: taskId, startedAt: Date.now(), elapsedByTask }
     })
   }

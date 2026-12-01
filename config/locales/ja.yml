@@ -126,6 +126,7 @@ ja:
         not_found: が見つかりません
         invalid_date: は正しい日付ではありません
         exercise_tasks_required: 運動タスクを1件以上登録してください
+        exercise_tasks_limit: "運動項目は最大%{count}件まで登録できます"
         exercise_task_not_found: 運動タスクが見つかりません
         photo_content_type: は画像ファイル（JPEG・PNG など）にしてください
         photo_too_large: "は%{count}MB以下にしてください"

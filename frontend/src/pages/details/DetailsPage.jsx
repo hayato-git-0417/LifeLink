@@ -340,8 +340,26 @@ function Summary({ tab, records, achievements, nutrient }) {
     const durationDays = (Array.isArray(records.daily_duration_totals) ? records.daily_duration_totals : [])
       .filter((day) => Number(day.duration_minutes) > 0)
     const total = durationDays.reduce((sum, day) => sum + (Number(day.duration_minutes) || 0), 0)
+    const activityTotals = new Map()
+    durationDays.forEach((day) => {
+      const activities = Array.isArray(day.activities) ? day.activities : []
+      activities.forEach((activity) => {
+        const title = activity.title || '運動'
+        activityTotals.set(
+          title,
+          (activityTotals.get(title) || 0) + (Number(activity.duration_minutes) || 0)
+        )
+      })
+    })
+    const activityTitles = new Set([
+      ...(Array.isArray(records.exercise_task_titles) ? records.exercise_task_titles : []),
+      ...activityTotals.keys(),
+    ].filter(Boolean))
     tiles.push({ label: '合計運動時間', value: formatMinutes(total) })
     tiles.push({ label: '1日平均', value: durationDays.length ? formatMinutes(total / durationDays.length) : '-' })
+    activityTitles.forEach((title) => {
+      tiles.push({ label: `${title} 合計`, value: formatMinutes(activityTotals.get(title) || 0) })
+    })
   }
   if (tab !== 'meal') {
     const average = averageScore(tab, achievements)

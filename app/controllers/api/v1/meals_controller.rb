@@ -30,6 +30,7 @@ module Api
                               .between(range.first, range.last)
                               .order(:eaten_at)
                               .with_attached_photo
+                              .with_attached_additional_photos
                               .includes(meal_food_items: :food_composition)
 
           return render json: {
@@ -45,6 +46,7 @@ module Api
                             .on(date)
                             .order(:eaten_at)
                             .with_attached_photo
+                            .with_attached_additional_photos
                             .includes(meal_food_items: :food_composition)
 
         render json: {
@@ -89,48 +91,45 @@ module Api
       # イラスト・CG・架空の食べ物などは拒否する。
       # この段階ではデータベースに保存しない。
       def scan
-        scan_params = params.require(:meal).permit(:photo, :content)
-        photo = scan_params[:photo]
+        scan_params = params.require(:meal).permit(:photo, :content, photos: [])
+        photos = Array(scan_params[:photos]).compact
+        photos.unshift(scan_params[:photo]) if scan_params[:photo].present?
 
-        unless photo.present?
+        if photos.empty?
           return render_errors(["写真を選択してください"])
+        end
+
+        if photos.size > Meal::MAX_PHOTOS
+          return render_errors(["写真は#{Meal::MAX_PHOTOS}枚まで選択できます"])
         end
 
         Rails.logger.info(
           "[MealScanner] OpenAI画像解析を開始"
         )
 
-        # 既存の画像圧縮・正規化処理を使用
-        result = MealScanner::ImageNormalizer.with_upload(photo) do |converted_photo|
+        scans = scan_images(photos, content_hint: scan_params[:content])
 
-          # OpenAI APIで画像の種類と料理を判定
-          OpenaiMealScanner.call(photo: converted_photo, content_hint: scan_params[:content])
-
-        end
-
-        unless result.present?
+        unless scans.present?
           return render_errors([
             "写真を解析できませんでした"
           ])
         end
 
-        # 料理名が取得できているか確認
-        content = result[:content] || result["content"]
-
-        if content.blank?
+        if scans.any? { |scan| (scan[:content] || scan["content"]).blank? }
           return render_errors([
             "料理を認識できませんでした。別の写真でお試しください"
           ])
         end
 
         Rails.logger.info(
-          "[MealScanner] OpenAI画像解析成功: #{content}"
+          "[MealScanner] OpenAI画像解析成功: #{scans.length}枚"
         )
 
         # 料理名・栄養素のみを返す
         # この時点では食事データを保存しない
         render json: {
-          scan: result
+          scan: scans.first,
+          scans: scans
         }
 
       # 写真パラメータがない場合
@@ -260,12 +259,21 @@ module Api
         @meal_params ||= params.require(:meal).permit(
           *MEAL_ATTRIBUTES,
           :food_items_json,
-          :manual_meal_type
+          :manual_meal_type,
+          additional_photos: [],
+          remove_additional_photo_ids: []
         )
       end
 
       def save_meal(meal)
-        attrs = meal_params.except(:food_items_json, :manual_meal_type)
+        additional_photos = meal_params[:additional_photos]
+        remove_additional_photo_ids = Array(meal_params[:remove_additional_photo_ids]).map(&:to_s)
+        attrs = meal_params.except(
+          :food_items_json,
+          :manual_meal_type,
+          :additional_photos,
+          :remove_additional_photo_ids
+        )
         manual_meal_type = manually_selected_meal_type?
 
         food_items =
@@ -282,6 +290,12 @@ module Api
           next sleep_blocked_result if current_user.sleep_records.in_progress.exists?
 
           meal.assign_attributes(attrs)
+          if additional_photos.present? || remove_additional_photo_ids.any?
+            kept_blobs = meal.additional_photos_attachments
+                              .reject { |attachment| remove_additional_photo_ids.include?(attachment.id.to_s) }
+                              .map(&:blob)
+            meal.additional_photos = kept_blobs + Array(additional_photos)
+          end
           attrs[:manual_meal_type] = manual_meal_type
           unless manual_meal_type && attrs.key?(:meal_type)
             attrs[:meal_type] = MealTypeClassifier.call(user: current_user, eaten_at: meal.eaten_at)
@@ -330,6 +344,12 @@ module Api
               meal.photo,
               only_path: true
             ) : nil,
+          additional_photos: meal.additional_photos_attachments.map do |attachment|
+            {
+              id: attachment.id,
+              photo_url: rails_blob_path(attachment.blob, only_path: true)
+            }
+          end,
 
           food_items: meal.meal_food_items
                           .includes(:food_composition)
@@ -348,6 +368,17 @@ module Api
             }
           end
         )
+      end
+
+      def scan_images(photos, content_hint:)
+        MealScanner::ImageNormalizer.with_uploads(photos) do |normalized_photos|
+          normalized_photos.map do |photo|
+            OpenaiMealScanner.call(
+              photo: photo,
+              content_hint: content_hint
+            )
+          end
+        end
       end
     end
   end

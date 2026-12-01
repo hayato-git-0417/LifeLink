@@ -1,6 +1,6 @@
 
 /* ホーム: 部屋のイラストの上に、カード・キャラ・記録ボタンを重ねる。
-   部屋の色は変数にまとめ、睡眠中（.night）は夜の色に入れ替える */
+   睡眠中（.night）は部屋画像を保ったまま暗くし、装飾を夜色にする */
 .room {
   --floor-h: clamp(190px, 33%, 300px);
   --floor-height: var(--floor-h);
@@ -86,10 +86,12 @@
   background-position: center bottom;
   background-size: cover;
   background-repeat: no-repeat;
+  background-image: var(--wall-image);
+  transition: filter 0.6s ease;
 }
 
-.room:not(.night) .wall {
-  background-image: var(--wall-image);
+.night .wall {
+  filter: brightness(0.6);
 }
 
 /* 床画像 */
@@ -103,7 +105,11 @@
   height: var(--floor-height);
   pointer-events: none;
   background: var(--floor-image) center / 100% 100% no-repeat;
-  transition: background-color 0.6s ease;
+  transition: background-color 0.6s ease, filter 0.6s ease;
+}
+
+.night .floor {
+  filter: brightness(0.6);
 }
 
 /* 幅木（壁と床のさかい） */
@@ -458,6 +464,7 @@
   }
 
   .room,
+  .wall,
   .floor,
   .rug {
     transition: none;

@@ -4,8 +4,10 @@
 #   - id なし → 新しく作る
 #   - 今あるのに送られてこなかったタスク → 論理削除（active = false。過去の達成記録は残す）
 #   - 名前が空の行は無視する（画面の空欄「項目2」など）
-# 有効なタスクは1件以上必須【仮: spec.md 2章】。全部まとめて保存できたときだけ反映する。
+# 有効なタスクは1件以上、最大5件。全部まとめて保存できたときだけ反映する。
 class GoalUpdater
+  MAX_EXERCISE_TASKS = 5
+
   Result = Struct.new(:goal, :errors) do
     def success? = errors.empty?
   end
@@ -26,6 +28,9 @@ class GoalUpdater
     errors = []
     errors.concat(goal.errors.full_messages) unless goal.valid?(:setting)
     errors << I18n.t("activerecord.errors.messages.exercise_tasks_required") if task_rows.empty?
+    if task_rows.size > MAX_EXERCISE_TASKS
+      errors << I18n.t("activerecord.errors.messages.exercise_tasks_limit", count: MAX_EXERCISE_TASKS)
+    end
     return Result.new(goal, errors) if errors.any?
 
     ActiveRecord::Base.transaction do

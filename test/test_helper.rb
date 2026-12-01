@@ -17,6 +17,7 @@ module ActiveSupport
       @user_seq = (@user_seq || 0) + 1
       User.create!({
         email: "user#{@user_seq}-#{SecureRandom.hex(4)}@example.com",
+        account_id: "user#{@user_seq}_#{SecureRandom.hex(4)}",
         password: "password1",
         name: "ユーザー#{@user_seq}",
         gender: :male, height_cm: 170, weight_kg: 65, activity_level: :moderate,

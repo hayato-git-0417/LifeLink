@@ -1,6 +1,6 @@
 // 食事を記録（デザイン p.14）／修正（/meals/:id/edit）。写真・内容・区分・時間・栄養値・コメント。
-// 写真はスマホのカメラ／ファイル選択（capture="environment"）。送信は multipart（meal[photo]）。
-// 写真を選ぶと自動で圧縮（JPEG・長辺1536px以下・2MB未満）し、解析API（/meals/scan）で料理名・栄養値を取得する。
+// 主写真はスマホのカメラ／ファイル選択、追加写真は複数選択。食事記録には全画像を保存する。
+// 写真を選ぶと自動で圧縮し、追加写真も含めて画像ごとに解析する。栄養値は画像ごとの値を合算する。
 // 料理名は自動入力し、内容・栄養値は入力欄で修正できるようにする。
 // スマホ（375×667）でスクロールを減らすため、写真は小さな枠で内容・時間の横に置き、栄養は2列、コメントは折りたたむ
 import { useEffect, useRef, useState } from 'react'
@@ -18,6 +18,7 @@ import { portionNutritionTotals } from './portionNutrition.js'
 // 解析APIへ送る画像の条件
 const PHOTO_TARGET_BYTES = 2 * 1024 * 1024 // 2MB未満
 const PHOTO_MAX_SIDE = 1536
+const MAX_MEAL_PHOTOS = 5
 
 // 元画像のサイズにかかわらず、JPEG・長辺1536px以下・2MB未満に圧縮する
 async function compressPhoto(file) {
@@ -157,6 +158,8 @@ export default function MealFormPage() {
   const editing = Boolean(id)
   const navigate = useNavigate()
   const fileInput = useRef(null)
+  const additionalFileInput = useRef(null)
+  const additionalPreviewUrls = useRef(new Set())
 
   const [meal, setMeal] = useState(null)
   const [mealGoal, setMealGoal] = useState(null)
@@ -165,6 +168,10 @@ export default function MealFormPage() {
   const [photoFile, setPhotoFile] = useState(null)
   const [photoPreview, setPhotoPreview] = useState(null)
   const [currentPhotoUrl, setCurrentPhotoUrl] = useState(null)
+  const [currentAdditionalPhotos, setCurrentAdditionalPhotos] = useState([])
+  const [additionalPhotoFiles, setAdditionalPhotoFiles] = useState([])
+  const [removedAdditionalPhotoIds, setRemovedAdditionalPhotoIds] = useState([])
+  const [photoScanEntries, setPhotoScanEntries] = useState([])
   const [removePhoto, setRemovePhoto] = useState(false)
   const [errors, setErrors] = useState([])
   const [busy, setBusy] = useState(false)
@@ -210,6 +217,7 @@ export default function MealFormPage() {
           )
 
           setCurrentPhotoUrl(data.photo_url ?? null)
+          setCurrentAdditionalPhotos(data.additional_photos ?? [])
         })
         .catch((error) => {
           if (!cancelled) {
@@ -272,6 +280,117 @@ export default function MealFormPage() {
     }
   }, [photoPreview])
 
+  useEffect(() => {
+    const previewUrls = additionalPreviewUrls.current
+    return () => {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url))
+      previewUrls.clear()
+    }
+  }, [])
+
+  const hasPrimaryPhoto = Boolean(photoFile || (!removePhoto && currentPhotoUrl))
+  const photoCount =
+    (hasPrimaryPhoto ? 1 : 0) +
+    currentAdditionalPhotos.length +
+    additionalPhotoFiles.length
+
+  async function photoFileFromUrl(url, filename) {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('保存済みの写真を読み込めませんでした')
+    const blob = await response.blob()
+    return compressPhoto(new File([blob], filename, { type: blob.type }))
+  }
+
+  async function photosForScan({
+    mainPhotoFile = photoFile,
+    mainPhotoUrl = currentPhotoUrl,
+    mainPhotoPreview = photoPreview,
+    extraFiles = additionalPhotoFiles,
+  } = {}) {
+    const photos = []
+
+    if (mainPhotoFile) {
+      photos.push({
+        key: 'primary',
+        file: mainPhotoFile,
+        previewUrl: mainPhotoPreview,
+      })
+    } else if (mainPhotoUrl && !removePhoto) {
+      photos.push({
+        key: 'primary',
+        file: await photoFileFromUrl(mainPhotoUrl, 'meal-photo.jpg'),
+        previewUrl: mainPhotoUrl,
+      })
+    }
+
+    for (const [index, photo] of currentAdditionalPhotos.entries()) {
+      photos.push({
+        key: `attachment-${photo.id}`,
+        file: await photoFileFromUrl(photo.photo_url, `meal-extra-${index + 1}.jpg`),
+        previewUrl: photo.photo_url,
+      })
+    }
+
+    photos.push(...extraFiles.map((photo) => ({
+      key: `new-${photo.previewUrl}`,
+      file: photo.file,
+      previewUrl: photo.previewUrl,
+    })))
+    return photos
+  }
+
+  function applyPhotoScans(entries) {
+    const scans = entries.map(({ scan }) => scan).filter(Boolean)
+    setPhotoScanEntries(entries)
+
+    if (!scans.length) {
+      setScanPortions([])
+      setNutritionInfo(null)
+      return
+    }
+
+    const content = [...new Set(scans.map((scan) => scan.content).filter(Boolean))]
+      .join('、')
+      .slice(0, 255)
+    const totals = Object.fromEntries(
+      NUTRIENTS.map(({ key }) => {
+        const values = scans
+          .map((scan) => scan[key])
+          .filter((value) => value != null && value !== '' && Number.isFinite(Number(value)))
+        if (!values.length) return [key, '']
+        const sum = values.reduce((total, value) => total + Number(value), 0)
+        return [key, key === 'calories' ? String(Math.round(sum)) : (Math.round(sum * 10) / 10).toFixed(1)]
+      }),
+    )
+    const warnings = [...new Set(scans.flatMap((scan) => [scan.nutrition_warning, scan.warning]).filter(Boolean))]
+    if (NUTRIENTS.some(({ key }) => scans.some((scan) => scan[key] == null))) {
+      warnings.push('推定できなかった栄養素は合計に含まれていません。')
+    }
+
+    setScanPortions(scans.flatMap((scan, imageIndex) =>
+      (scan.portion_estimates || []).map((portion) => ({
+        ...portion,
+        image_index: imageIndex + 1,
+        weight_g: portion.weight_g == null ? '' : String(portion.weight_g),
+      })),
+    ))
+    setNutritionInfo({
+      content,
+      basis: '画像ごとの栄養値を合算',
+      warning: [...new Set(warnings)].join(' '),
+    })
+    setMeal((current) => {
+      if (!current) return current
+      const updated = { ...current, content: content || current.content }
+      if (!foodItems.length) Object.assign(updated, totals)
+      return updated
+    })
+  }
+
+  function applyScanResults(entries, scans) {
+    applyPhotoScans(entries.map((entry, index) => ({ ...entry, scan: scans[index] })))
+  }
+
   const update = (changes) => {
     const nextChanges = { ...changes }
     if ('eaten_at' in nextChanges && !mealTypeManuallySelected) {
@@ -330,47 +449,30 @@ export default function MealFormPage() {
     setNutritionInfo({ content: mealContent, basis: '品目ごとの栄養値 × 手動調整した重量', warning: Object.values(totals).some((value) => value === '') ? '一部の栄養値は推定できないため空欄です。' : null })
   }
 
-  async function scanPhoto(photo, contentHint = '') {
+  async function scanPhotos(photos, contentHint = '') {
     const scanBody = new FormData()
-    scanBody.append('meal[photo]', photo)
+    photos.forEach(({ file }) => scanBody.append('meal[photos][]', file))
     if (contentHint.trim()) scanBody.append('meal[content]', contentHint.trim())
 
     const response = await api('/meals/scan', { method: 'POST', body: scanBody })
-    const scan = response?.scan
-    if (!scan) throw new Error('写真の解析結果を取得できませんでした')
-    setScanPortions((scan.portion_estimates || []).map((portion) => ({ ...portion, weight_g: portion.weight_g == null ? '' : String(portion.weight_g) })))
-    setNutritionInfo({
-      content: scan.content || mealContent,
-      basis: scan.nutrition_basis || '写真からの推定',
-      warning: [scan.nutrition_warning, scan.warning].filter(Boolean).join(' '),
-    })
-
-    setMeal((current) => {
-      if (!current) return current
-      const updated = { ...current, content: scan.content ?? current.content }
-      if (!foodItems.length) {
-        NUTRIENTS.forEach(({ key }) => {
-          updated[key] = scan[key] == null ? '' : String(scan[key])
-        })
-      }
-      return updated
-    })
+    const scans = Array.isArray(response?.scans)
+      ? response.scans
+      : response?.scan
+        ? [response.scan]
+        : []
+    if (scans.length !== photos.length) throw new Error('一部の写真の解析結果を取得できませんでした')
+    return scans
   }
 
   // 入力中の内容をヒントに、選択中または保存済みの写真を再解析する
   async function rescanPhoto() {
-    if (locked || (!photoFile && (removePhoto || !currentPhotoUrl))) return
+    if (locked || photoCount === 0) return
     setErrors([])
     setScanning(true)
     try {
-      let photo = photoFile
-      if (!photo) {
-        const response = await fetch(currentPhotoUrl)
-        if (!response.ok) throw new Error('保存済みの写真を読み込めませんでした')
-        const blob = await response.blob()
-        photo = await compressPhoto(new File([blob], 'meal-photo', { type: blob.type }))
-      }
-      await scanPhoto(photo, meal?.content ?? '')
+      const photos = await photosForScan()
+      const scans = await scanPhotos(photos, meal?.content ?? '')
+      applyScanResults(photos, scans)
     } catch (error) {
       setErrors(error.messages || [error.message || '写真の再解析に失敗しました'])
     } finally {
@@ -400,7 +502,13 @@ export default function MealFormPage() {
       setPhotoPreview(previewUrl)
       setRemovePhoto(false)
 
-      await scanPhoto(compressedFile, meal?.content ?? '')
+      const photos = await photosForScan({
+        mainPhotoFile: compressedFile,
+        mainPhotoUrl: null,
+        mainPhotoPreview: previewUrl,
+      })
+      const scans = await scanPhotos(photos, meal?.content ?? '')
+      applyScanResults(photos, scans)
     } catch (error) {
       setErrors(
         error.messages ||
@@ -419,10 +527,81 @@ export default function MealFormPage() {
     }
   }
 
+  // 同じ食事の追加写真をまとめて解析する
+  async function chooseAdditionalPhotos(event) {
+    const selectedFiles = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    if (!selectedFiles.length) return
+
+    if (photoCount + selectedFiles.length > MAX_MEAL_PHOTOS) {
+      setErrors([`写真は合計${MAX_MEAL_PHOTOS}枚まで選択できます`])
+      return
+    }
+
+    setErrors([])
+    setScanning(true)
+    let additions = []
+    try {
+      const compressedFiles = await Promise.all(selectedFiles.map(compressPhoto))
+      additions = compressedFiles.map((file) => {
+        const previewUrl = URL.createObjectURL(file)
+        additionalPreviewUrls.current.add(previewUrl)
+        return { file, previewUrl }
+      })
+      const nextPhotoFiles = [
+        ...additionalPhotoFiles,
+        ...additions,
+      ]
+      const photos = await photosForScan({ extraFiles: nextPhotoFiles })
+      const newKeys = new Set(additions.map(({ previewUrl }) => `new-${previewUrl}`))
+      const existingPhotos = photos.filter(({ key }) => !newKeys.has(key))
+      const canAppendScans =
+        existingPhotos.length === photoScanEntries.length &&
+        existingPhotos.every((photo, index) => photo.key === photoScanEntries[index]?.key)
+      const photosToScan = canAppendScans
+        ? photos.filter(({ key }) => newKeys.has(key))
+        : photos
+      const scans = await scanPhotos(photosToScan, meal?.content ?? '')
+      const newEntries = photosToScan.map((photo, index) => ({ ...photo, scan: scans[index] }))
+      const nextScanEntries = canAppendScans
+        ? [...photoScanEntries, ...newEntries]
+        : newEntries
+
+      setAdditionalPhotoFiles((current) => [...current, ...additions])
+      applyPhotoScans(nextScanEntries)
+    } catch (error) {
+      additions.forEach(({ previewUrl }) => {
+        URL.revokeObjectURL(previewUrl)
+        additionalPreviewUrls.current.delete(previewUrl)
+      })
+      setErrors(error.messages || [error.message || '追加写真の解析に失敗しました'])
+    } finally {
+      setScanning(false)
+    }
+  }
+
+  function removeAdditionalPhoto(photo) {
+    const key = photo.id ? `attachment-${photo.id}` : `new-${photo.previewUrl}`
+    applyPhotoScans(photoScanEntries.filter((entry) => entry.key !== key))
+
+    if (photo.id) {
+      setCurrentAdditionalPhotos((current) => current.filter(({ id }) => id !== photo.id))
+      setRemovedAdditionalPhotoIds((current) => [...current, photo.id])
+      return
+    }
+
+    if (photo.previewUrl) {
+      URL.revokeObjectURL(photo.previewUrl)
+      additionalPreviewUrls.current.delete(photo.previewUrl)
+    }
+    setAdditionalPhotoFiles((current) => current.filter(({ file }) => file !== photo.file))
+  }
+
   // 写真を外す
   function clearPhoto() {
     setPhotoFile(null)
     setPhotoPreview(null)
+    applyPhotoScans(photoScanEntries.filter((entry) => entry.key !== 'primary'))
 
     if (fileInput.current) {
       fileInput.current.value = ''
@@ -440,9 +619,9 @@ export default function MealFormPage() {
     if (locked) return
 
     // 食事写真を必須にする
-    if (!photoFile && (removePhoto || !currentPhotoUrl)) {
+    if (!hasPrimaryPhoto) {
       setErrors([
-        '食事の写真を撮影するか、画像を選択してください',
+        '食事の代表写真を選択してください',
       ])
       window.scrollTo(0, 0)
       return
@@ -486,6 +665,13 @@ export default function MealFormPage() {
       if (photoFile) {
         body.append('meal[photo]', photoFile)
       }
+
+      additionalPhotoFiles.forEach(({ file }) => {
+        body.append('meal[additional_photos][]', file)
+      })
+      removedAdditionalPhotoIds.forEach((photoId) => {
+        body.append('meal[remove_additional_photo_ids][]', photoId)
+      })
 
       if (removePhoto && !photoFile) {
         body.append('meal[remove_photo]', 'true')
@@ -532,6 +718,10 @@ export default function MealFormPage() {
   // 新しい写真を優先して表示する
   const shownPhoto =
     photoPreview || (!removePhoto && currentPhotoUrl)
+  const visibleAdditionalPhotos = [
+    ...currentAdditionalPhotos.map((photo) => ({ ...photo, previewUrl: photo.photo_url })),
+    ...additionalPhotoFiles,
+  ]
 
   // 送信ボタンの文言
   const submitLabel = scanning
@@ -628,6 +818,51 @@ export default function MealFormPage() {
               </div>
             </div>
 
+            <div className={styles.additionalPhotoSection}>
+              <span className={styles.smallLabel}>追加写真（{photoCount}/{MAX_MEAL_PHOTOS}枚）</span>
+              <div className={styles.additionalPhotoRow}>
+                <div className={styles.additionalPhotoList}>
+                  {visibleAdditionalPhotos.map((photo) => (
+                    <div className={styles.additionalPhoto} key={photo.id ?? photo.previewUrl}>
+                      <img src={photo.previewUrl} alt="食事の追加写真" />
+                      <button
+                        type="button"
+                        className={styles.removeAdditionalPhoto}
+                        aria-label="追加写真を外す"
+                        onClick={() => removeAdditionalPhoto(photo)}
+                        disabled={locked}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.additionalPhotoControls}>
+                  <input
+                    ref={additionalFileInput}
+                    className={styles.fileInput}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={chooseAdditionalPhotos}
+                    disabled={locked || !hasPrimaryPhoto || photoCount >= MAX_MEAL_PHOTOS}
+                    aria-label="同じ食事の追加写真を選択"
+                  />
+                  <button
+                    type="button"
+                    className={`${form.button} ${styles.additionalPhotoButton}`}
+                    onClick={() => additionalFileInput.current?.click()}
+                    disabled={locked || !hasPrimaryPhoto || photoCount >= MAX_MEAL_PHOTOS}
+                  >
+                    追加登録
+                  </button>
+                </div>
+              </div>
+              <p className={styles.additionalPhotoHint}>
+                同じ食事の写真を追加し、画像ごとに解析して栄養素を合算します（最大{MAX_MEAL_PHOTOS}枚・現在{photoCount}枚）。
+              </p>
+            </div>
+
             <fieldset className={styles.typeRow} title="食べた時刻から自動設定します。解析後はタップして区分を変更できます。朝・昼・夕は各1日1件、設定時刻の前後1時間以外は間食になります。">
               <legend className={styles.smallLabel}>区分</legend>
               <div className={styles.mealTypes} role="radiogroup" aria-label="食事区分">
@@ -713,12 +948,42 @@ export default function MealFormPage() {
               </p>
             </div>
 
+            {photoScanEntries.length > 0 && (
+              <details className={styles.perPhotoScans}>
+                <summary className={styles.smallLabel}>画像ごとの栄養素を確認</summary>
+                <ul className={styles.perPhotoScanList}>
+                  {photoScanEntries.map((entry, index) => (
+                    <li className={styles.perPhotoScan} key={entry.key}>
+                      {entry.previewUrl && (
+                        <img src={entry.previewUrl} alt={`解析した画像${index + 1}`} />
+                      )}
+                      <div>
+                        <p className={styles.perPhotoContent}>
+                          画像{index + 1}: {entry.scan.content || '料理名を取得できませんでした'}
+                        </p>
+                        <dl className={styles.perPhotoNutrients}>
+                          {NUTRIENTS.map(({ key, label, unit }) => (
+                            <div key={key}>
+                              <dt>{label}</dt>
+                              <dd>{entry.scan[key] == null ? '—' : `${entry.scan[key]} ${unit}`}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
             <fieldset className={styles.nutrientSet} disabled={locked}>
               <legend className={styles.smallLabel}>
                 {scanning
                   ? '栄養（写真を解析中…）'
                   : foodItems.length
                     ? '栄養（食品と量から自動計算）'
+                    : photoScanEntries.length > 1
+                      ? '栄養（画像ごとの推定値を合算）'
                     : '栄養（写真から自動入力・修正できます）'}
               </legend>
               {!foodItems.length && nutritionInfo?.content === mealContent && (
