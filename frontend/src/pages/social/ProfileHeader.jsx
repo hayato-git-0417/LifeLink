@@ -31,7 +31,7 @@ export default function ProfileHeader({
         <div className={styles.profileNameRow}>
           <h2 className={styles.profileName}>{user.name}</h2>
 
-          {linkCounts && user.account_id && (
+          {user.account_id && (
             <span className={styles.profileAccountId}>
               @{user.account_id}
             </span>

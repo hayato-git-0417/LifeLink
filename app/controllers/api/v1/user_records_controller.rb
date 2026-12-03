@@ -43,8 +43,21 @@ module Api
       end
 
       def exercise_json(user, range)
-        totals = user.exercise_records.manual.between(range.first, range.last).group(:recorded_on).sum(:distance_km)
-        { daily_totals: range.map { |date| { date: date, distance_km: totals.fetch(date, 0).to_f } } }
+        # 過去の記録には record_method が timer 以外でも運動時間が入っている場合があるため、
+        # 種別ではなく duration_minutes の有無で運動時間記録を判定する。
+        records = user.exercise_records.where.not(duration_minutes: nil).between(range.first, range.last).order(started_at: :desc)
+        timer_by_date = records.to_a.group_by(&:recorded_on)
+        {
+          exercise_records: records.map { |record| numeric_json(record.slice(:id, :started_at, :ended_at, :duration_minutes, :memo, :recorded_on)) },
+          daily_duration_totals: range.map do |date|
+            activities = Array(timer_by_date[date]).group_by { |record| record.memo.presence || "運動" }
+            {
+              date: date,
+              duration_minutes: activities.values.sum { |list| list.sum(&:duration_minutes) },
+              activities: activities.map { |title, list| { title: title, duration_minutes: list.sum(&:duration_minutes) } }
+            }
+          end
+        }
       end
     end
   end

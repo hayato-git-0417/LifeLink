@@ -30,7 +30,7 @@ export default function FollowsPage() {
 
   useEffect(() => {
     let active = true
-    api(`/users/${user.id}/${tab.key}`)
+    api(`/me/${tab.key}`)
       .then((data) => active && setUsers(data.users))
       .catch((error) => active && setErrors(error.messages))
     return () => {

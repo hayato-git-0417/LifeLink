@@ -57,6 +57,26 @@ module Api
         }
       end
 
+      # GET /api/v1/me/followers（ログイン中のユーザーのフォロワー一覧）
+      def my_followers
+        render json: {
+          users: user_list_json(
+            current_user.followers.order("follows.created_at DESC")
+                         .with_attached_avatar.to_a
+          )
+        }
+      end
+
+      # GET /api/v1/me/followings（ログイン中のユーザーのフォロー一覧）
+      def my_followings
+        render json: {
+          users: user_list_json(
+            current_user.followings.order("follows.created_at DESC")
+                         .with_attached_avatar.to_a
+          )
+        }
+      end
+
       private
 
       # 自分のフォロー一覧だけ閲覧可能
