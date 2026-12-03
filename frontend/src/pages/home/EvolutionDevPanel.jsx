@@ -307,7 +307,7 @@ export default function EvolutionDevPanel({ onChanged, onPreview }) {
                         aria-current={stage.stage === evolution.stage ? 'true' : undefined}
                         onClick={() => run(PATH, { method: 'PATCH', body: { points: stage.points } })}
                       >
-                        <img src={stage.image_path || '/characters/normal.png'} alt="" />
+                        <img src={stage.image_path || '/characters/stages/0.png'} alt="" />
                         <span>進化{stage.stage}</span>
                         <small>{formatPoints(stage.points)}</small>
                       </button>

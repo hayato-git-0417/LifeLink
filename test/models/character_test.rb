@@ -77,22 +77,20 @@ class CharacterTest < ActiveSupport::TestCase
     end
   end
 
-  test "リポジトリの状態別の画像: 段階1〜4（5は4）の空腹・汗汗・睡眠中・勉強中は状態別の絵、デフォルトと卵は段階の絵" do
+  test "リポジトリの状態別の画像: 段階1〜5の空腹・汗汗・睡眠中・勉強中は状態別の絵、デフォルトと卵は段階の絵" do
     (1..5).each do |stage|
-      image_stage = [ stage, 4 ].min
       %w[hungry exercising sleeping studying].each do |state|
-        assert_equal "/characters/stages/#{image_stage}_#{state}.png", Character.image_path_for(stage, state)
+        assert_equal "/characters/stages/#{stage}_#{state}.png", Character.image_path_for(stage, state)
         assert Character.image_shows_state_for?(stage, state)
       end
-      assert_equal "/characters/stages/#{image_stage}.png", Character.image_path_for(stage, "normal")
+      assert_equal "/characters/stages/#{stage}.png", Character.image_path_for(stage, "normal")
     end
     assert_equal "/characters/stages/0.png", Character.image_path_for(0, "hungry") # 卵は状態別の絵がまだない
     assert_not Character.image_shows_state_for?(0, "hungry")                     # → ホームで状態マークを重ねる
   end
 
-  test "リポジトリの段階の画像: 0〜4 はそれぞれの画像、5 は画像ができるまで 4" do
-    assert_equal (0..4).map { |stage| "/characters/stages/#{stage}.png" }, (0..4).map { |stage| Character.stage_image_path_for(stage) }
-    assert_equal "/characters/stages/4.png", Character.stage_image_path_for(5)
+  test "リポジトリの段階の画像: 0〜5 はそれぞれの画像" do
+    assert_equal (0..5).map { |stage| "/characters/stages/#{stage}.png" }, (0..5).map { |stage| Character.stage_image_path_for(stage) }
   end
 
   test "1ユーザーにつき1匹" do

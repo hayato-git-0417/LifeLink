@@ -34,7 +34,7 @@ export default function LoginPage() {
     <AppShell bare>
       <div className={page.screen}>
         <div className={page.hero}>
-          <img className={page.character} src="/characters/normal.png" alt="" width="132" height="132" />
+          <img className={page.character} src="/characters/stages/2.png" alt="" width="132" height="132" />
           <span className={page.shadow} aria-hidden="true" />
           <p className={page.appName}>LifeLink</p>
           <p className={page.tagline}>キャラといっしょに、生活リズムを整えよう</p>
