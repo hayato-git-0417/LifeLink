@@ -52,9 +52,9 @@ class NutritionSuggestionApiTest < ActionDispatch::IntegrationTest
   end
 
   test "活動量を新規登録で保存しプロフィール変更できる" do
-    post "/api/v1/auth", params: PROFILE.merge(email: "activity@example.com", password: "password123", password_confirmation: "password123", name: "テスト", activity_level: "high"), as: :json
+    post "/api/v1/auth", params: PROFILE.merge(account_id: "activity_01", password: "password123", password_confirmation: "password123", name: "テスト", activity_level: "high"), as: :json
     assert_response :ok
-    user = User.find_by!(email: "activity@example.com")
+    user = User.find_by!(account_id: "activity_01")
     assert_equal "high", user.activity_level
     patch "/api/v1/me", params: { user: { activity_level: "low" } }, headers: auth_headers(user), as: :json
     assert_response :ok
