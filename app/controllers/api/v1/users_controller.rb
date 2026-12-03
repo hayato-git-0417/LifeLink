@@ -1,4 +1,3 @@
-
 # ユーザー検索・他人のマイページ・フォロー一覧（spec.md 5章・8章）。
 # 他人について返すのは アイコン・名前・フォロー数・キャラの状態・総合ポイントだけ（睡眠時刻や食事内容は返さない）。
 # 相互フォロー（mutual）の人の記録の詳細は UserRecordsController
@@ -95,11 +94,18 @@ module Api
 
         {
           id: user.id,
+          account_id: user.account_id,
           name: user.name,
           icon: user.icon,
+          avatar_url: user.avatar.attached? ? rails_blob_path(user.avatar, only_path: true) : nil,
+          avatar_selected: user.avatar_selected,
+          is_self: user.id == current_user.id,
+          following: current_user.following?(user),
+          mutual: current_user.mutual_follow?(user),
           followers_count: user.passive_follows.count,
           followings_count: user.active_follows.count,
           character: character && {
+            name: character.name,
             state: character.state,
             state_label: character.state_label,
             image_path: character.image_path,

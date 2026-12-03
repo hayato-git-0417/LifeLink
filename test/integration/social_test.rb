@@ -24,7 +24,8 @@ class SocialTest < ActionDispatch::IntegrationTest
     get "/api/v1/users", params: { q: "ありす" }, headers: auth_headers(@me)
     assert_response :ok
     assert_equal [ "ありす", "ありすの友達" ], json["users"].map { |u| u["name"] }
-    assert_equal({ "id" => @alice.id, "name" => "ありす", "icon" => "cat", "following" => true }, json["users"].first)
+    assert_equal({ "id" => @alice.id, "account_id" => @alice.account_id, "name" => "ありす", "icon" => "cat",
+                   "avatar_url" => nil, "avatar_selected" => false, "following" => true }, json["users"].first)
     assert_equal false, json["users"].last["following"]
 
     get "/api/v1/users", params: { q: "自分" }, headers: auth_headers(@me)
@@ -51,7 +52,7 @@ class SocialTest < ActionDispatch::IntegrationTest
     get "/api/v1/users/#{@alice.id}", headers: auth_headers(@me)
     assert_response :ok
     user = json["user"]
-    assert_equal %w[id name icon avatar_url avatar_selected is_self following mutual followers_count followings_count character].sort, user.keys.sort
+    assert_equal %w[id account_id name icon avatar_url avatar_selected is_self following mutual followers_count followings_count character].sort, user.keys.sort
     assert_equal false, user["is_self"]
     assert_equal false, user["following"]
     assert_equal false, user["mutual"]

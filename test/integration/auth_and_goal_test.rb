@@ -3,7 +3,7 @@ require "test_helper"
 # フェーズ2: 新規登録 → ログイン → 目標保存 → 自分の情報、未ログインは 401
 class AuthAndGoalTest < ActionDispatch::IntegrationTest
   SIGN_UP = {
-    email: "taro@example.com", password: "password1", password_confirmation: "password1",
+    account_id: "taro_01", password: "password1", password_confirmation: "password1",
     height_cm: 170, weight_kg: 65, activity_level: "moderate", name: "たろう", icon: "cat", birthdate: "2006-10-13", gender: "male"
   }.freeze
 
@@ -33,26 +33,29 @@ class AuthAndGoalTest < ActionDispatch::IntegrationTest
 
   test "新規登録→ログイン→目標保存→自分の情報を取得" do
     travel_to Time.zone.local(2026, 10, 6, 21, 0) do
-      # ① メールの重複確認
-      get "/api/v1/registrations/email_available", params: { email: "Taro@Example.com" }
+      # ① ユーザーIDの重複確認
+      get "/api/v1/registrations/account_id_available", params: { account_id: "Taro_01" }
       assert_response :ok
       assert_equal true, json["available"]
 
       # ①〜② をまとめて新規登録（キャラも作られる）
       post "/api/v1/auth", params: SIGN_UP, as: :json
       assert_response :ok
-      user = User.find_by!(email: "taro@example.com")
+      user = User.find_by!(account_id: "taro_01")
       assert_equal "たろう", user.name
       assert user.cat?
       assert user.male?
       assert_equal Date.new(2026, 10, 6), user.character.last_reset_on
       assert_equal 500, user.character.total_points
 
-      get "/api/v1/registrations/email_available", params: { email: "taro@example.com" }
+      assert_equal "taro_01", user.account_id
+
+      # 大文字小文字は区別せずに重複とみなす
+      get "/api/v1/registrations/account_id_available", params: { account_id: "TARO_01" }
       assert_equal false, json["available"]
 
-      # ログイン
-      post "/api/v1/auth/sign_in", params: { email: "taro@example.com", password: "password1" }, as: :json
+      # ログイン（ユーザーID・大文字小文字は区別しない）
+      post "/api/v1/auth/sign_in", params: { account_id: "Taro_01", password: "password1" }, as: :json
       assert_response :ok
       headers = auth_headers_from(response)
       assert headers["access-token"].present?
@@ -95,8 +98,8 @@ class AuthAndGoalTest < ActionDispatch::IntegrationTest
     assert_equal 0, Character.count
   end
 
-  test "同じメールアドレスでは登録できない" do
-    create_user(email: "taro@example.com")
+  test "同じユーザーIDでは登録できない（大文字小文字は区別しない）" do
+    create_user(account_id: "TARO_01")
     post "/api/v1/auth", params: SIGN_UP, as: :json
     assert_response :unprocessable_entity
   end
@@ -151,11 +154,22 @@ class AuthAndGoalTest < ActionDispatch::IntegrationTest
     assert_includes json["errors"], "運動タスクを1件以上登録してください"
   end
 
-  test "メール確認はメールアドレスが必要" do
-    get "/api/v1/registrations/email_available"
+  test "ユーザーIDの確認は 3〜20 文字の半角英数字と _ . が必要" do
+    get "/api/v1/registrations/account_id_available"
     assert_response :unprocessable_entity
-    get "/api/v1/registrations/email_available", params: { email: "not-an-email" }
-    assert_response :unprocessable_entity
+    [ "ab", "a" * 21, "たろう", "taro-01" ].each do |invalid|
+      get "/api/v1/registrations/account_id_available", params: { account_id: invalid }
+      assert_response :unprocessable_entity
+    end
+  end
+
+  test "ログインは存在しないユーザーIDなら 401" do
+    post "/api/v1/auth", params: SIGN_UP, as: :json
+    assert_response :ok
+    post "/api/v1/auth/sign_in", params: { account_id: "nobody", password: "password1" }, as: :json
+    assert_response :unauthorized
+    post "/api/v1/auth/sign_in", params: { account_id: "taro_01", password: "wrong-password" }, as: :json
+    assert_response :unauthorized
   end
   test "身長と体重と性別は新規登録時に必須" do
     [{ height_cm: nil }, { weight_kg: "" }, { gender: nil }, { gender: "unspecified" }, { gender: "other" }, { height_cm: 0 }, { weight_kg: -1 }].each do |invalid|
@@ -170,7 +184,7 @@ class AuthAndGoalTest < ActionDispatch::IntegrationTest
   test "身長と体重は保存され自分のプロフィールから取得できる" do
     post "/api/v1/auth", params: SIGN_UP, as: :json
     assert_response :ok
-    user = User.find_by!(email: SIGN_UP[:email])
+    user = User.find_by!(account_id: SIGN_UP[:account_id])
     assert_equal 170, user.height_cm
     assert_equal 65, user.weight_kg
     get "/api/v1/me", headers: auth_headers_from(response)
