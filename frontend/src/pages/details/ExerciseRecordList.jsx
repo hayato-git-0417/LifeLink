@@ -11,6 +11,7 @@ export default function ExerciseRecordList({ records = [], taskTitles = [], read
   const sorted = [...(records || [])].sort((a, b) => new Date(b.started_at) - new Date(a.started_at))
 
    useEffect(() => {
+    if (readOnly) return undefined
     let active = true
     api('/exercise_tasks/today')
       .then((data) => {
@@ -18,7 +19,7 @@ export default function ExerciseRecordList({ records = [], taskTitles = [], read
       })
       .catch(() => {})
     return () => { active = false }
-  }, [])
+  }, [readOnly])
 
   const allTaskTitles = [...new Set([
     ...(Array.isArray(taskTitles) ? taskTitles : []),

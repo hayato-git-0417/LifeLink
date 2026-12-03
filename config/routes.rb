@@ -11,6 +11,8 @@ Rails.application.routes.draw do
   namespace :api, defaults: { format: :json } do
     namespace :v1 do
       get "registrations/account_id_available", to: "registrations#account_id_available"
+      get "me/followers", to: "users#my_followers"
+      get "me/followings", to: "users#my_followings"
       resource :me, only: %i[show update], controller: "me"
       resource :goal, only: %i[show update] do
         get :nutrition_defaults

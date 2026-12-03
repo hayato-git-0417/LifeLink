@@ -282,10 +282,9 @@ export default function DetailsPage() {
                 ) : tab.key === 'meal' ? (
                   <MealDays dates={dates} meals={records.meals} readOnly={readOnly} />
                 ) : readOnly ? (
-                  <ExerciseDays
-                    dates={dates}
-                    distance={records}
-                    achievements={achievements.daily_achievements}
+                  <ExerciseRecordList
+                    records={records.exercise_records}
+                    readOnly
                   />
                 ) : (
                   <ExerciseRecordList
@@ -404,23 +403,3 @@ function MealDays({ dates, meals, readOnly }) {
   )
 }
 
-// 運動タブ: 日ごとのタスク達成（スコア）と移動距離
-function ExerciseDays({ dates, distance, achievements }) {
-  const byDate = Object.fromEntries(achievements.map((row) => [row.target_date, row]))
-  const kmByDate = Object.fromEntries(distance.daily_totals.map((day) => [day.date, day.distance_km]))
-  return (
-    <ul className={styles.records}>
-      {[...dates].reverse().map((date) => (
-        <li key={date} className={styles.record}>
-          <div className={styles.recordMain}>
-            <span className={styles.recordTitle}>{formatDate(date)}</span>
-          <span className={styles.recordSub}>
-              タスク達成 <b>{byDate[date] ? `${Math.round(byDate[date].exercise_score)}%` : '-'}</b>　移動距離{' '}
-              <b>{formatNumber(kmByDate[date] ?? 0)} km</b>
-            </span>
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
-}

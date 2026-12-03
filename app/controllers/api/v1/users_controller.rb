@@ -58,6 +58,26 @@ module Api
         }
       end
 
+      # GET /api/v1/me/followers（ログイン中のユーザーのフォロワー一覧）
+      def my_followers
+        render json: {
+          users: user_list_json(
+            current_user.followers.order("follows.created_at DESC")
+                         .with_attached_avatar.to_a
+          )
+        }
+      end
+
+      # GET /api/v1/me/followings（ログイン中のユーザーのフォロー一覧）
+      def my_followings
+        render json: {
+          users: user_list_json(
+            current_user.followings.order("follows.created_at DESC")
+                         .with_attached_avatar.to_a
+          )
+        }
+      end
+
       private
 
       # 自分のフォロー一覧だけ閲覧可能
@@ -95,8 +115,14 @@ module Api
 
         {
           id: user.id,
+          account_id: user.account_id,
           name: user.name,
           icon: user.icon,
+          avatar_url: user.avatar.attached? ? rails_blob_path(user.avatar, only_path: true) : nil,
+          avatar_selected: user.avatar_selected,
+          is_self: user.id == current_user.id,
+          following: current_user.following?(user),
+          mutual: current_user.mutual_follow?(user),
           followers_count: user.passive_follows.count,
           followings_count: user.active_follows.count,
           character: character && {

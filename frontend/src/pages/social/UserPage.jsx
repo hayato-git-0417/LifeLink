@@ -34,7 +34,7 @@ export default function UserPage() {
   if (user?.is_self) return <Navigate to="/mypage" replace />
 
   return (
-    <AppShell title={user ? user.name : 'ユーザー'} backTo="/follows">
+    <AppShell title={user ? `${user.name}さんのプロフィール` : 'ユーザープロフィール'} backTo="/follows">
       <div className={styles.page}>
         <ErrorList errors={errors} />
         {!user ? (
