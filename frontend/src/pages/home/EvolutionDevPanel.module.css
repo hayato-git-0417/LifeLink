@@ -1,9 +1,10 @@
-/* 進化のテストパネル（開発用）。ホーム右上の「テスト」ボタンと、下から出るシート */
+/* 進化のテストパネル（開発用）。PC の画面幅のときだけ、アプリの列の右の空きに「テスト」ボタンとパネルを出す。
+   スマホの幅（1100px 未満）ではボタンもパネルも出さない（操作できない）。ファイル末尾の @media を参照 */
 .toggle {
-  position: absolute;
-  top: 74px;
-  right: var(--gutter);
-  z-index: 3;
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -18,23 +19,23 @@
   line-height: 1.2;
 }
 
+/* 画面の右端に縦長で出す（アプリの列には重ねない） */
 .sheet {
   position: fixed;
-  bottom: 0;
-  left: 50%;
+  top: 72px;
+  right: 16px;
+  bottom: 16px;
   z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(100%, var(--max-width));
-  max-height: 64dvh;
-  padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+  width: clamp(280px, calc((100vw - var(--max-width)) / 2 - 32px), 380px);
+  padding: 10px 14px 14px;
   overflow-y: auto;
-  border-top: var(--line);
-  border-radius: 18px 18px 0 0;
+  border: var(--line);
+  border-radius: 18px;
   background: var(--paper);
-  box-shadow: 0 -8px 24px rgb(74 58 46 / 0.25);
-  transform: translateX(-50%);
+  box-shadow: 0 8px 24px rgb(74 58 46 / 0.25);
   overscroll-behavior: contain;
 }
 
@@ -390,5 +391,13 @@
 @media (prefers-reduced-motion: reduce) {
   .preview {
     animation: none;
+  }
+}
+
+/* スマホ・タブレットの幅では出さない。1100px はアプリの列（430px）の右に 280px のパネルが重ならずに入る幅 */
+@media (max-width: 1099.98px) {
+  .toggle,
+  .sheet {
+    display: none;
   }
 }

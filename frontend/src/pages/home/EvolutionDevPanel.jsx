@@ -1,5 +1,6 @@
 // 進化のテストパネル（開発用）。npm run dev のときだけ HomePage が読み込む（本番のビルドには入らない）。
-// ホーム右上の「テスト」で開き、/api/v1/dev/evolution（development の Rails だけにある）を呼ぶ。
+// PC の画面幅（1100px 以上）のときだけ、画面右上の「テスト」で開いて画面の右側に出る（スマホの幅では出さない。CSS の @media）。
+// /api/v1/dev/evolution（development の Rails だけにある）を呼ぶ。
 // 操作のたびにホームを読み直すので、キャラの姿・進化カード・通知の数がその場で変わる。
 // 記録そのもの（食事など）は作らず、進化のポイント・継続日数・休んだ日だけを本物の処理で動かす（app/services/evolution_sandbox.rb）
 // 「キャラの状態を見る」で選んだ状態は onPreview でホームの表示だけに当てる（状態は記録から毎回判定するので DB は変えない）。
@@ -306,7 +307,7 @@ export default function EvolutionDevPanel({ onChanged, onPreview }) {
                         aria-current={stage.stage === evolution.stage ? 'true' : undefined}
                         onClick={() => run(PATH, { method: 'PATCH', body: { points: stage.points } })}
                       >
-                        <img src={stage.image_path || '/characters/normal.png'} alt="" />
+                        <img src={stage.image_path || '/characters/stages/0.png'} alt="" />
                         <span>進化{stage.stage}</span>
                         <small>{formatPoints(stage.points)}</small>
                       </button>

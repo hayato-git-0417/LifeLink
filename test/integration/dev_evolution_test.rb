@@ -15,14 +15,14 @@ class DevEvolutionTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "今の状態と、段階ごとの画像（段階5は画像ができるまで段階4）を返す" do
+  test "今の状態と、段階ごとの画像（0〜5 それぞれの画像）を返す" do
     get "/api/v1/dev/evolution", headers: headers
     assert_response :ok
     assert_nil json["result"]
     assert_equal 0, json.dig("evolution", "stage")
     assert_equal "/characters/stages/0.png", json["image_path"]
     assert_equal [ 0, 300, 3_000, 25_000, 150_000, 1_000_000 ], json["stages"].map { |s| s["points"] }
-    assert_equal %w[0 1 2 3 4 4].map { |n| "/characters/stages/#{n}.png" }, json["stages"].map { |s| s["image_path"] }
+    assert_equal %w[0 1 2 3 4 5].map { |n| "/characters/stages/#{n}.png" }, json["stages"].map { |s| s["image_path"] }
   end
 
   test "今の段階での状態ごとの姿を返す（状態別の絵がないときはマークを重ねる）" do

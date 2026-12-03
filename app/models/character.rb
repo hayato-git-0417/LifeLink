@@ -46,9 +46,9 @@ class Character < ApplicationRecord
       CharacterAnimation.find_by(state: state)&.gif_path || "/characters/#{state}.png"
   end
 
-  # 段階ごとの画像（public/characters/stages/）。ファイル名は段階の数字: 0.png（卵）〜 4.png（つぼみ）。
+  # 段階ごとの画像（public/characters/stages/）。ファイル名は段階の数字: 0.png（卵）〜 5.png（花・最終形態）。
   # <段階>_<状態>.png（例 2_sleeping.png）→ <段階>.png の順に探し、その段階の画像がなければ下の段階の画像を使う
-  # （段階5の画像ができるまでは 4.png）。どれもなければ nil（状態の画像を使う）。
+  # どれもなければ nil（状態の画像を使う）。
   # 段階の姿が状態の画像より優先（状態の違いは CSS の動きと夜の部屋で出す）。画像は置くだけで切り替わる
   STAGE_IMAGE_DIR = "characters/stages".freeze
 
