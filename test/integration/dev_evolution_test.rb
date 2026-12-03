@@ -61,7 +61,7 @@ class DevEvolutionTest < ActionDispatch::IntegrationTest
     patch "/api/v1/dev/evolution", headers: headers, params: { points: 1_000_000 }, as: :json
     assert_response :ok
     assert_equal [ 5, nil, 100.0 ], json["evolution"].values_at("stage", "next_stage_points", "progress_percent")
-    assert_equal "/characters/stages/4.png", json["image_path"]
+    assert_equal "/characters/stages/5.png", json["image_path"] # 段階5（最終形態）の絵
 
     patch "/api/v1/dev/evolution", headers: headers, params: { streak_days: 89 }, as: :json
     assert_response :ok
