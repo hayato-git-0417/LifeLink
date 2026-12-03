@@ -222,6 +222,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_25_143000) do
     t.date "recorded_on", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "manual_meal_type", default: false, null: false
     t.index ["user_id", "eaten_at"], name: "index_meals_on_user_id_and_eaten_at"
     t.index ["user_id", "recorded_on"], name: "index_meals_on_user_id_and_recorded_on"
   end
