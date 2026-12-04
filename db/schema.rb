@@ -288,10 +288,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_01_000000) do
     t.json "tokens"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "avatar_selected", default: false, null: false
     t.decimal "height_cm", precision: 5, scale: 1
     t.decimal "weight_kg", precision: 5, scale: 1
     t.integer "activity_level", null: false
+    t.boolean "avatar_selected", default: false, null: false
     t.string "account_id", null: false
     t.index ["account_id"], name: "index_users_on_account_id", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
