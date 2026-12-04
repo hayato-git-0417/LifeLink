@@ -2,7 +2,7 @@
 # enum の数字は残る状態のまま変えない（normal 0 / sleeping 1 / hungry 4 / exercising 5 / studying 6）。
 # なくした状態の行は「デフォルト」にし、画像のマスタ（character_animations）の行は消す。
 # 元の状態には戻せないので down は何もしない（スキーマは変わらない）
-class RemoveUnusedCharacterStates < ActiveRecord::Migration[7.2]
+class NormalizeRemovedCharacterStates < ActiveRecord::Migration[7.2]
   REMOVED = [ 2, 3, 7 ].freeze # sleep_deprived, full, fat
 
   def up
