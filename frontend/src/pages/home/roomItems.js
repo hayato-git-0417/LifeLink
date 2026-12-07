@@ -60,6 +60,14 @@ export const roomItems = {
         { name: 'ビルの夜景', image: '/room/wall/yakei.png' },
       ],
     },
+    {
+      id: 'syoji',
+      name: '障子',
+      showBaseboard: false,
+      variants: [
+        { name: '障子', image: '/room/wall/syoji.png' },
+      ],
+    },
   ],
 
   floor: [
@@ -184,6 +192,17 @@ export const roomItems = {
         { name: '曇のラグ', image: '/room/rug/rug3.png' },
       ],
     },
+    {
+      id: 'zabuton',
+      name: '座布団',
+      placement: {minY: 0, maxY: 27,},
+      displayWidth: 'min(60%, 240px)',
+      stackSurface: 'rug',
+      stackArea: { left: 0.0, right: 1.0, top: 0.0, bottom: 1.0 },
+      variants: [
+        { name: '座布団', image: '/room/rug/zabuton.png' },
+      ],
+    },
   ],
 
   table: [
@@ -207,6 +226,50 @@ export const roomItems = {
       placement: {minY: 0, maxY: 27,},
       variants: [
         { name: '四角いサイドテーブル', image: '/room/table/square_side_table.png' },
+      ],
+    },
+    {
+      id: 'kotatsu',
+      name: 'こたつ',
+      displayWidth: 'min(80%, 240px)',
+      stackSurface: 'tabletop',
+      stackArea: { left: 0.1, right: 0.9, top: 0.08, bottom: 0.13 },
+      placement: {minY: 0, maxY: 27,},
+      variants: [
+        { name: 'こたつ', image: '/room/table/kotatsu.png' },
+      ],
+    },
+  ],
+
+  hang: [
+    {
+      id: 'shimenawa',
+      name: 'しめ縄',
+      placement: {minY: 15, maxY: 100,},
+      displayWidth: 'min(15%, 240px)',
+      variants: [
+        { name: 'A', image: '/room/hang/shimenawa.png' },
+      ],
+    },
+    {
+      id: 'christmas_wreath',
+      name: 'クリスマスのリース',
+      placement: {minY: 30, maxY: 100,},
+      displayWidth: 'min(20%, 240px)',
+      variants: [
+        { name: 'A', image: '/room/hang/christmas_wreath.png' },
+      ],
+    },
+    {
+      id: 'kakizome',
+      name: '書初め',
+      placement: {minY: 30, maxY: 100,},
+      displayWidth: 'min(22%, 240px)',
+      variants: [
+        { name: '心機一転', image: '/room/hang/kakizome1.png' },
+        { name: '温故知新', image: '/room/hang/kakizome2.png' },
+        { name: '七転八起', image: '/room/hang/kakizome3.png' },
+        { name: '早寝早起', image: '/room/hang/kakizome4.png' },
       ],
     },
   ],
@@ -254,15 +317,6 @@ export const roomItems = {
       ],
     },
     {
-      id: 'christmas_wreath',
-      name: 'クリスマスのリース',
-      placement: {minY: 30, maxY: 100,},
-      displayWidth: 'min(20%, 240px)',
-      variants: [
-        { name: 'A', image: '/room/ornament/christmas_wreath.png' },
-      ],
-    },
-    {
       id: 'snow_globe',
       name: ' スノードーム',
       placement: {minY: 1, maxY: 27,},
@@ -280,6 +334,87 @@ export const roomItems = {
       stackOn: ['rug'],
       variants: [
         { name: 'A', image: '/room/ornament/pc.png' },
+      ],
+    },
+    {
+      id: 'mikan',
+      name: 'みかん',
+      placement: {minY: 1, maxY: 27,},
+      displayWidth: 'min(15%, 240px)',
+      stackOn: ['rug', 'tabletop'],
+      variants: [
+        { name: 'A', image: '/room/ornament/mikan.png' },
+      ],
+    },
+    {
+      id: 'kyusu',
+      name: '急須',
+      placement: {minY: 1, maxY: 27,},
+      displayWidth: 'min(15%, 240px)',
+      stackOn: ['rug', 'tabletop'],
+      variants: [
+        { name: 'A', image: '/room/ornament/kyusu.png' },
+      ],
+    },
+    {
+      id: 'fan_heater',
+      name: 'ファンヒーター',
+      placement: {minY: 1, maxY: 27,},
+      displayWidth: 'min(30%, 240px)',
+      stackOn: ['rug'],
+      variants: [
+        { name: 'A', image: '/room/ornament/fan_heater.png' },
+      ],
+    },
+    {
+      id: 'kadomatsu',
+      name: 'かどまつ',
+      placement: {minY: 1, maxY: 27,},
+      displayWidth: 'min(30%, 240px)',
+      stackOn: ['rug'],
+      variants: [
+        { name: 'A', image: '/room/ornament/kadomatsu.png' },
+      ],
+    },
+    {
+      id: 'kagamimochi',
+      name: '鏡餅',
+      placement: {minY: 1, maxY: 27,},
+      displayWidth: 'min(30%, 240px)',
+      stackOn: ['rug'],
+      variants: [
+        { name: 'A', image: '/room/ornament/kagamimochi.png' },
+      ],
+    },
+    {
+      id: 'byoubu',
+      name: '屏風',
+      placement: { minY: 29, maxY: 31 },
+      displayWidth: 'min(100%, 340px)',
+      allowOverlap: true, // ほかの家具との重なりを許可
+      stackOn: ['rug'],
+      variants: [
+        { name: 'A', image: '/room/ornament/byobu.png' },
+      ],
+    },
+    {
+      id: 'karuta',
+      name: 'かるた',
+      placement: {minY: 1, maxY: 27,},
+      displayWidth: 'min(25%, 240px)',
+      stackOn: ['rug'],
+      variants: [
+        { name: 'A', image: '/room/ornament/karuta.png' },
+      ],
+    },
+    {
+      id: 'manekineko',
+      name: '招き猫',
+      placement: {minY: 1, maxY: 27,},
+      displayWidth: 'min(15%, 240px)',
+      stackOn: ['rug', 'tabletop'],
+      variants: [
+        { name: 'A', image: '/room/ornament/manekineko.png' },
       ],
     },
   ],

@@ -67,8 +67,20 @@ export default function FurniturePlacementPage({ wallImage, floorImage, onPlaceF
         if (!furniture || !preview?.naturalWidth || !room) return null
 
         const rect = preview.getBoundingClientRect()
+
+        // 配置中の家具と重なっている家具を調べる
         const overlapping = [...room.querySelectorAll('[data-placed-furniture]')]
             .filter((image) => {
+                const otherItem = placedFurniture.find(
+                    (item) =>
+                        String(item.placementId) === image.dataset.placementId
+                )
+
+                // 屏風など、重なりを許可する家具は衝突判定から除外
+                if (furniture.allowOverlap || otherItem?.allowOverlap) {
+                    return false
+                }
+
                 const other = image.getBoundingClientRect()
 
                 return (
@@ -79,49 +91,54 @@ export default function FurniturePlacementPage({ wallImage, floorImage, onPlaceF
                 )
             })
 
-            if (overlapping.length === 0) {
-                const placement = furniture.placement
+        // 衝突する家具がなければ、通常の設置可能範囲で判定
+        if (overlapping.length === 0) {
+            const placement = furniture.placement
 
-                // 以前保存した placement: 'floor' にも対応する
-                if (placement === 'floor') {
-                    const withinFloor =
-                        floorBounds !== null &&
-                        position.y >= floorBounds.top &&
-                        position.y <= floorBounds.bottom
+            // 以前の placement: 'floor' にも対応
+            if (placement === 'floor') {
+                const withinFloor =
+                    floorBounds !== null &&
+                    position.y >= floorBounds.top &&
+                    position.y <= floorBounds.bottom
 
-                    return withinFloor
-                        ? { supportPlacementId: null }
-                        : null
-                }
-
-                const minY = placement?.minY ?? 0
-                const maxY = placement?.maxY ?? 100
-
-                // 家具画像の下辺を、部屋の下から測った位置に変換する
-                const heightFromBottom = 100 - position.y
-
-                const withinRange =
-                    heightFromBottom >= minY &&
-                    heightFromBottom <= maxY
-
-                return withinRange
+                return withinFloor
                     ? { supportPlacementId: null }
                     : null
             }
 
-        // 重なってよいのは、座面として使う家具1つだけ
+            const minY = placement?.minY ?? 0
+            const maxY = placement?.maxY ?? 100
+
+            // 家具画像の下辺を、部屋の下から測った高さに変換
+            const heightFromBottom = 100 - position.y
+
+            const withinRange =
+                heightFromBottom >= minY &&
+                heightFromBottom <= maxY
+
+            return withinRange
+                ? { supportPlacementId: null }
+                : null
+        }
+
+        // 家具の上に載せる場合、重なってよい支持家具は1つだけ
         if (overlapping.length !== 1) return null
 
         const [support] = overlapping
-        if (!furniture.stackOn?.includes(support.dataset.stackSurface)) return null
+        if (!furniture.stackOn?.includes(support.dataset.stackSurface)) {
+            return null
+        }
 
         const seat = support.getBoundingClientRect()
         const footX = rect.left + rect.width / 2
         const footY = rect.bottom
 
         const supportItem = placedFurniture.find(
-            (item) => String(item.placementId) === support.dataset.placementId
+            (item) =>
+                String(item.placementId) === support.dataset.placementId
         )
+
         const area = supportItem?.stackArea ?? {
             left: 0.15,
             right: 0.85,
@@ -129,6 +146,7 @@ export default function FurniturePlacementPage({ wallImage, floorImage, onPlaceF
             bottom: 0.78,
         }
 
+        // 下辺中央が、支持家具の載せられる範囲に入っているか
         const onSeat =
             footX >= seat.left + seat.width * area.left &&
             footX <= seat.left + seat.width * area.right &&

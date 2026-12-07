@@ -71,6 +71,7 @@ function handleItemSelect(item, image) {
         displayWidth: item.displayWidth,
         stackSurface: item.stackSurface,
         stackOn: item.stackOn,
+        allowOverlap: item.allowOverlap,
         stackArea: variant?.stackArea ?? item.stackArea,
       },
     })
